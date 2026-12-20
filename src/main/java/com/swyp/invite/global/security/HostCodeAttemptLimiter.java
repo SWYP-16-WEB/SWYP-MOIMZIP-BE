@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class HostCodeAttemptLimiter {
-    private static final int MAX_FAILURES = 5;
+    private static final int MAX_FAILURES = 30;
     private static final Duration WINDOW = Duration.ofMinutes(10);
     private static final Duration BLOCK = Duration.ofMinutes(10);
     private static final Duration CLEANUP_INTERVAL = Duration.ofMinutes(1);

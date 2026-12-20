@@ -54,11 +54,12 @@ class HostRsvpCodeLimitTest {
     }
 
     @Test
-    void 참석현황과_리마인드에서_틀린_횟수를_합쳐_세고_다섯번째부터_429다() throws Exception {
-        for (int i = 0; i < 2; i++) {
+    void 참석현황과_리마인드에서_틀린_횟수를_합쳐_세고_서른번째부터_429다() throws Exception {
+        for (int i = 0; i < 14; i++) {
             mvc.perform(from(get(REMINDER))).andExpect(status().isUnauthorized());
             mvc.perform(from(get(RSVPS))).andExpect(status().isUnauthorized());
         }
+        mvc.perform(from(get(REMINDER))).andExpect(status().isUnauthorized());
 
         mvc.perform(from(get(RSVPS)))
                 .andExpect(status().isTooManyRequests())

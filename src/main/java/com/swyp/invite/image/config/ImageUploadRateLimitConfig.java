@@ -1,6 +1,7 @@
 package com.swyp.invite.image.config;
 
 import com.swyp.invite.global.TimeConfig;
+import com.swyp.invite.global.security.ClientIp;
 import com.swyp.invite.image.service.ImageUploadRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -23,7 +24,7 @@ public class ImageUploadRateLimitConfig implements WebMvcConfigurer {
                     @Override
                     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
                         if ("POST".equals(request.getMethod())) {
-                            limiter.acquire(request.getRemoteAddr());
+                            limiter.acquire(ClientIp.of(request));
                         }
                         return true;
                     }

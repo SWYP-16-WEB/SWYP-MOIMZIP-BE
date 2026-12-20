@@ -2,6 +2,7 @@ package com.swyp.invite.rsvp.controller;
 
 import com.swyp.invite.global.docs.ApiErrors;
 import com.swyp.invite.global.error.ErrorCode;
+import com.swyp.invite.global.security.ClientIp;
 import com.swyp.invite.global.security.HostCodeAttemptLimiter;
 import com.swyp.invite.rsvp.dto.RsvpSummaryResponse;
 import com.swyp.invite.rsvp.service.HostRsvpService;
@@ -24,7 +25,7 @@ public class HostRsvpController {
     private final HostRsvpService hostRsvpService;
     private final HostCodeAttemptLimiter hostCodeAttempts;
 
-    @Operation(summary = "관리 코드로 참석현황 보기", description = "라이트 호스트가 로그인 없이 부름. 같은 IP에서 10분 안에 5번 틀리면 10분 동안 429")
+    @Operation(summary = "관리 코드로 참석현황 보기", description = "라이트 호스트가 로그인 없이 부름. 같은 IP에서 10분 안에 30번 틀리면 10분 동안 429")
     @ApiErrors({ErrorCode.HOST_CODE_INVALID, ErrorCode.EVENT_EXPIRED, ErrorCode.TOO_MANY_ATTEMPTS})
     @GetMapping
     public RsvpSummaryResponse getRsvps(
@@ -32,6 +33,6 @@ public class HostRsvpController {
                     @RequestHeader(name = "X-Host-Code", required = false)
                     String hostCode,
             HttpServletRequest servletRequest) {
-        return hostCodeAttempts.attempt(servletRequest.getRemoteAddr(), () -> hostRsvpService.getRsvps(hostCode));
+        return hostCodeAttempts.attempt(ClientIp.of(servletRequest), () -> hostRsvpService.getRsvps(hostCode));
     }
 }

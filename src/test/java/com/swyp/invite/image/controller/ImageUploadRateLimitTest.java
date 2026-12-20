@@ -52,8 +52,8 @@ class ImageUploadRateLimitTest {
     }
 
     @Test
-    void 스무번까지_허용하고_스물한번째는_공통_429_응답이다() throws Exception {
-        for (int i = 0; i < 20; i++) {
+    void 백번까지_허용하고_백한번째는_공통_429_응답이다() throws Exception {
+        for (int i = 0; i < 100; i++) {
             request(ip, BODY).andExpect(status().isCreated());
         }
         request(ip, BODY)
@@ -65,7 +65,7 @@ class ImageUploadRateLimitTest {
 
     @Test
     void 입력_검증_실패와_JSON_해석_실패도_횟수에_포함한다() throws Exception {
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 50; i++) {
             request(ip, "{\"contentType\":\"image/jpeg\",\"size\":0}").andExpect(status().isBadRequest());
             request(ip, "{").andExpect(status().isBadRequest());
         }
@@ -75,7 +75,7 @@ class ImageUploadRateLimitTest {
     @Test
     void 발급_실패도_횟수에_포함한다() throws Exception {
         given(service.issueUploadUrl(any())).willThrow(new ApiException(ErrorCode.UNSUPPORTED_FILE_TYPE));
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 100; i++) {
             request(ip, BODY).andExpect(status().isUnsupportedMediaType());
         }
         request(ip, BODY).andExpect(status().isTooManyRequests());
@@ -83,7 +83,7 @@ class ImageUploadRateLimitTest {
 
     @Test
     void 초과_요청으로_연장되지_않고_정확히_10분부터_다시_허용한다() throws Exception {
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 100; i++) {
             request(ip, BODY).andExpect(status().isCreated());
         }
         given(clock.instant()).willReturn(START.plusSeconds(599));

@@ -31,7 +31,7 @@ class ImageUploadRateLimiterTest {
     void 최근_10분에서_빠진_요청만큼만_새로_허용한다() {
         limiter.acquire("a");
         now(60);
-        for (int i = 0; i < 19; i++) {
+        for (int i = 0; i < 99; i++) {
             limiter.acquire("a");
         }
         now(599);
@@ -40,19 +40,19 @@ class ImageUploadRateLimiterTest {
         limiter.acquire("a");
         assertLimited("a");
         now(660);
-        for (int i = 0; i < 19; i++) {
+        for (int i = 0; i < 99; i++) {
             limiter.acquire("a");
         }
         assertLimited("a");
     }
 
     @Test
-    void 동시에_마흔번_요청해도_스무번만_허용한다() throws Exception {
+    void 동시에_이백번_요청해도_백번만_허용한다() throws Exception {
         CountDownLatch start = new CountDownLatch(1);
         AtomicInteger allowed = new AtomicInteger();
         AtomicInteger denied = new AtomicInteger();
         try (var executor = Executors.newFixedThreadPool(8)) {
-            var futures = IntStream.range(0, 40)
+            var futures = IntStream.range(0, 200)
                     .mapToObj(i -> executor.submit(() -> {
                         if (!start.await(5, TimeUnit.SECONDS)) {
                             throw new IllegalStateException("동시 요청 시작 실패");
@@ -72,13 +72,13 @@ class ImageUploadRateLimiterTest {
                 future.get(10, TimeUnit.SECONDS);
             }
         }
-        assertThat(allowed).hasValue(20);
-        assertThat(denied).hasValue(20);
+        assertThat(allowed).hasValue(100);
+        assertThat(denied).hasValue(100);
     }
 
     @Test
     void 새_인스턴스에는_이전_횟수가_남지_않는다() {
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < 100; i++) {
             limiter.acquire("a");
         }
         assertLimited("a");

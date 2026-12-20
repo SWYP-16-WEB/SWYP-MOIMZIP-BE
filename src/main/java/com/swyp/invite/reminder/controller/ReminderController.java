@@ -2,6 +2,7 @@ package com.swyp.invite.reminder.controller;
 
 import com.swyp.invite.global.docs.ApiErrors;
 import com.swyp.invite.global.error.ErrorCode;
+import com.swyp.invite.global.security.ClientIp;
 import com.swyp.invite.global.security.HostCodeAttemptLimiter;
 import com.swyp.invite.global.security.LoginUser;
 import com.swyp.invite.reminder.dto.ReminderResponse;
@@ -78,7 +79,7 @@ public class ReminderController {
                     String hostCode,
             HttpServletRequest servletRequest) {
         return hostCodeAttempts
-                .attempt(servletRequest.getRemoteAddr(), () -> service.getByHostCode(hostCode))
+                .attempt(ClientIp.of(servletRequest), () -> service.getByHostCode(hostCode))
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
@@ -99,6 +100,6 @@ public class ReminderController {
                     String hostCode,
             @Valid @RequestBody ReminderWriteRequest request,
             HttpServletRequest servletRequest) {
-        return hostCodeAttempts.attempt(servletRequest.getRemoteAddr(), () -> service.putByHostCode(hostCode, request));
+        return hostCodeAttempts.attempt(ClientIp.of(servletRequest), () -> service.putByHostCode(hostCode, request));
     }
 }
