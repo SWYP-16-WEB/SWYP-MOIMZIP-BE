@@ -58,8 +58,8 @@ class ReminderHostCodeLimitTest {
     }
 
     @Test
-    void GET과_PUT_실패를_합산하고_다섯번째부터_429다() throws Exception {
-        for (int i = 0; i < 4; i++) {
+    void GET과_PUT_실패를_합산하고_서른번째부터_429다() throws Exception {
+        for (int i = 0; i < 29; i++) {
             mvc.perform(from(get(PATH).header("X-Host-Code", "wrong"), ip)).andExpect(status().isUnauthorized());
         }
         mvc.perform(from(
@@ -71,13 +71,13 @@ class ReminderHostCodeLimitTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("TOO_MANY_ATTEMPTS"));
         mvc.perform(from(get(PATH).header("X-Host-Code", "wrong"), ip)).andExpect(status().isTooManyRequests());
-        verify(service, times(4)).getByHostCode("wrong");
+        verify(service, times(29)).getByHostCode("wrong");
         verify(service).putByHostCode(org.mockito.ArgumentMatchers.eq("wrong"), any());
     }
 
     @Test
     void 위조한_forwarded_헤더로_제한을_우회할_수_없고_다른_IP는_분리된다() throws Exception {
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 30; i++) {
             mvc.perform(from(get(PATH).header("X-Host-Code", "wrong"), ip));
         }
         mvc.perform(from(get(PATH).header("X-Host-Code", "wrong").header("X-Forwarded-For", "198.51.100.9"), ip))
@@ -87,8 +87,23 @@ class ReminderHostCodeLimitTest {
     }
 
     @Test
+    void 프록시_주소가_같아도_CF_Connecting_IP가_다르면_따로_센다() throws Exception {
+        for (int i = 0; i < 30; i++) {
+            mvc.perform(from(get(PATH).header("X-Host-Code", "wrong").header("CF-Connecting-IP", ip), "127.0.0.1"));
+        }
+        mvc.perform(from(get(PATH).header("X-Host-Code", "wrong").header("CF-Connecting-IP", ip), "127.0.0.1"))
+                .andExpect(status().isTooManyRequests());
+        mvc.perform(from(
+                        get(PATH)
+                                .header("X-Host-Code", "wrong")
+                                .header("CF-Connecting-IP", "198.51.100." + IPS.incrementAndGet()),
+                        "127.0.0.1"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void 차단_10분_뒤에는_정상_조회가_가능하다() throws Exception {
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 30; i++) {
             mvc.perform(from(get(PATH).header("X-Host-Code", "wrong"), ip));
         }
         org.mockito.Mockito.doReturn(Optional.empty()).when(service).getByHostCode("correct");

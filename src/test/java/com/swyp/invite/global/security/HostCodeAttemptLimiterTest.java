@@ -27,8 +27,8 @@ class HostCodeAttemptLimiterTest {
     }
 
     @Test
-    void 다섯번째_실패부터_429이며_차단중에는_검증을_호출하지_않는다() {
-        for (int i = 0; i < 4; i++) {
+    void 서른번째_실패부터_429이며_차단중에는_검증을_호출하지_않는다() {
+        for (int i = 0; i < 29; i++) {
             assertThat(fail("192.0.2.1")).isEqualTo(ErrorCode.HOST_CODE_INVALID);
         }
         assertThat(fail("192.0.2.1")).isEqualTo(ErrorCode.TOO_MANY_ATTEMPTS);
@@ -42,7 +42,7 @@ class HostCodeAttemptLimiterTest {
 
     @Test
     void 성공_요청과_다른_업무_오류는_실패_기록을_초기화하거나_증가시키지_않는다() {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 29; i++) {
             fail("192.0.2.1");
         }
         assertThat(limiter.attempt("192.0.2.1", () -> "성공")).isEqualTo("성공");
@@ -56,8 +56,8 @@ class HostCodeAttemptLimiterTest {
 
     @Test
     void 최근_10분에서_벗어난_실패는_집계에서_빠진다() {
-        for (int i = 0; i < 4; i++) {
-            now(i * 120);
+        for (int i = 0; i < 29; i++) {
+            now(i * 20);
             fail("192.0.2.1");
         }
         now(600);
@@ -68,7 +68,7 @@ class HostCodeAttemptLimiterTest {
 
     @Test
     void 차단_중_요청은_기간을_연장하지_않고_정확히_10분부터_재시도할_수_있다() {
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 30; i++) {
             fail("192.0.2.1");
         }
         now(599);
@@ -79,12 +79,12 @@ class HostCodeAttemptLimiterTest {
     }
 
     @Test
-    void 동시에_실패해도_최초_네_실패만_401이고_나머지는_429다() throws Exception {
+    void 동시에_실패해도_최초_스물아홉_실패만_401이고_나머지는_429다() throws Exception {
         CountDownLatch start = new CountDownLatch(1);
         AtomicInteger invalid = new AtomicInteger();
         AtomicInteger limited = new AtomicInteger();
         try (var executor = Executors.newFixedThreadPool(8)) {
-            var futures = java.util.stream.IntStream.range(0, 20)
+            var futures = java.util.stream.IntStream.range(0, 60)
                     .mapToObj(i -> executor.submit(() -> {
                         if (!start.await(5, TimeUnit.SECONDS)) {
                             throw new IllegalStateException("동시 요청 시작 실패");
@@ -103,8 +103,8 @@ class HostCodeAttemptLimiterTest {
                 future.get(10, TimeUnit.SECONDS);
             }
         }
-        assertThat(invalid).hasValue(4);
-        assertThat(limited).hasValue(16);
+        assertThat(invalid).hasValue(29);
+        assertThat(limited).hasValue(31);
     }
 
     @Test

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ImageUploadRateLimiter {
-    private static final int MAX_REQUESTS = 20;
+    private static final int MAX_REQUESTS = 100;
     private static final Duration WINDOW = Duration.ofMinutes(10);
     private static final Duration CLEANUP_INTERVAL = Duration.ofMinutes(1);
     private final Clock clock;
