@@ -13,6 +13,7 @@ import com.swyp.invite.global.TimeConfig;
 import com.swyp.invite.global.error.ApiException;
 import com.swyp.invite.global.error.ErrorCode;
 import com.swyp.invite.global.security.HostCodeVerifier;
+import com.swyp.invite.image.service.S3Endpoint;
 import com.swyp.invite.image.service.UploadedPhotoVerifier;
 import com.swyp.invite.reminder.dto.ReminderWriteRequest;
 import com.swyp.invite.reminder.entity.Reminder;
@@ -20,7 +21,6 @@ import com.swyp.invite.reminder.entity.ReminderStatus;
 import com.swyp.invite.reminder.repository.ReminderRepository;
 import com.swyp.invite.user.entity.User;
 import com.swyp.invite.user.repository.UserRepository;
-import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -136,9 +136,7 @@ public class EventService {
     }
 
     private static boolean keepsPhoto(Event event, String photoKey) {
-        return photoKey != null
-                && event.getPhotoUrl() != null
-                && URI.create(event.getPhotoUrl()).getPath().equals("/" + photoKey);
+        return photoKey != null && photoKey.equals(S3Endpoint.photoKey(event.getPhotoUrl()));
     }
 
     private String photoUrl(String photoKey) {

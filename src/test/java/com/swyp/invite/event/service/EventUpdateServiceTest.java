@@ -237,6 +237,25 @@ class EventUpdateServiceTest extends EntityTestSupport {
     }
 
     @Test
+    void S3_ENDPOINT_경로_방식_사진도_원래_키로_그대로_둔다() {
+        String minioUrl = "https://test-s3.moimzip.kr/test-bucket/" + PHOTO_KEY;
+        Event minio = persist(memberEvent(host, "minio123")
+                .eventAt(EVENT_AT)
+                .photoUrl(minioUrl)
+                .build());
+        em.flush();
+
+        MyEventDetailResponse response =
+                service.update(minio.getId(), host.getId(), request("생일 파티", EVENT_AT, DEADLINE, PHOTO_KEY));
+        em.flush();
+        em.clear();
+
+        assertThat(em.find(Event.class, minio.getId()).getPhotoUrl()).isEqualTo(minioUrl);
+        assertThat(response.photoKey()).isEqualTo(PHOTO_KEY);
+        verifyNoInteractions(photoVerifier);
+    }
+
+    @Test
     void 다른_이벤트에_붙은_사진_키로_바꾸면_photoKey_오류다() {
         persist(memberEvent(host, "other123")
                 .eventAt(EVENT_AT)

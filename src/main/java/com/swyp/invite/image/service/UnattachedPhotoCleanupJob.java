@@ -22,6 +22,7 @@ public class UnattachedPhotoCleanupJob {
     private final S3Client s3;
     private final String bucket;
     private final String region;
+    private final String endpoint;
     private final PhotoRemover remover;
     private final EventRepository events;
     private final Clock clock;
@@ -56,7 +57,7 @@ public class UnattachedPhotoCleanupJob {
                     continue;
                 }
                 try {
-                    remover.delete(UploadedPhotoVerifier.urlOf(bucket, region, object.key()));
+                    remover.delete(S3Endpoint.photoUrl(endpoint, bucket, region, object.key()));
                     deleted++;
                 } catch (RuntimeException failure) {
                     failed++;
@@ -75,7 +76,7 @@ public class UnattachedPhotoCleanupJob {
     }
 
     private boolean isAttached(String key) {
-        return events.existsByPhotoUrl(UploadedPhotoVerifier.urlOf(bucket, region, key))
+        return events.existsByPhotoUrl(S3Endpoint.photoUrl(endpoint, bucket, region, key))
                 || events.existsByPhotoUrlEndingWith("/" + key);
     }
 }

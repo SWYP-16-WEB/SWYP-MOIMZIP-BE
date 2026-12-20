@@ -18,12 +18,12 @@ public class S3PhotoDeletionService {
             "invitations/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)");
     private final S3Client s3;
     private final String bucket;
-    private final String region;
+    private final URI endpoint;
 
-    public S3PhotoDeletionService(S3Client s3, String bucket, String region) {
+    public S3PhotoDeletionService(S3Client s3, String bucket, String endpoint) {
         this.s3 = s3;
         this.bucket = bucket;
-        this.region = region;
+        this.endpoint = S3Endpoint.parse(endpoint);
     }
 
     public void delete(String photoUrl) {
@@ -63,7 +63,7 @@ public class S3PhotoDeletionService {
         }
         URI uri = URI.create(url);
         String host = uri.getHost() == null ? null : uri.getHost().toLowerCase(Locale.ROOT);
-        if (host == null || !(host.equals("amazonaws.com") || host.endsWith(".amazonaws.com"))) {
+        if (host == null || !isStorageHost(host)) {
             log.info("Photo deletion skipped: not an S3 URL, host={}", host);
             return null;
         }
@@ -71,24 +71,43 @@ public class S3PhotoDeletionService {
             throw new IllegalStateException("Photo bucket is not set");
         }
         String path = uri.getRawPath();
-        String key;
-        if (host.startsWith(bucket + ".s3.") || host.startsWith(bucket + ".s3-")) {
-            key = path.startsWith("/") ? path.substring(1) : path;
-        } else if ((host.startsWith("s3.") || host.startsWith("s3-")) && path.startsWith("/" + bucket + "/")) {
-            key = path.substring(bucket.length() + 2);
-        } else {
+        String key = keyInBucket(host, path);
+        if (key == null) {
             log.warn("Photo deletion skipped: not the configured bucket, host={}, path={}", host, path);
             return null;
         }
-        if (!"https".equals(uri.getScheme())
+        String scheme = endpoint == null ? "https" : endpoint.getScheme();
+        int port = endpoint == null ? -1 : endpoint.getPort();
+        if (!scheme.equals(uri.getScheme())
                 || uri.getRawUserInfo() != null
-                || uri.getPort() != -1
+                || uri.getPort() != port
                 || uri.getRawQuery() != null
                 || uri.getRawFragment() != null
                 || !KEY.matcher(key).matches()) {
             throw new IllegalArgumentException("Invalid photo URL");
         }
         return key;
+    }
+
+    private boolean isStorageHost(String host) {
+        if (endpoint != null) {
+            return host.equalsIgnoreCase(endpoint.getHost());
+        }
+        return host.equals("amazonaws.com") || host.endsWith(".amazonaws.com");
+    }
+
+    private String keyInBucket(String host, String path) {
+        if (endpoint != null) {
+            String prefix = endpoint.getRawPath() + "/" + bucket + "/";
+            return path.startsWith(prefix) ? path.substring(prefix.length()) : null;
+        }
+        if (host.startsWith(bucket + ".s3.") || host.startsWith(bucket + ".s3-")) {
+            return path.startsWith("/") ? path.substring(1) : path;
+        }
+        if ((host.startsWith("s3.") || host.startsWith("s3-")) && path.startsWith("/" + bucket + "/")) {
+            return path.substring(bucket.length() + 2);
+        }
+        return null;
     }
 
     private List<String> versions(String key) {

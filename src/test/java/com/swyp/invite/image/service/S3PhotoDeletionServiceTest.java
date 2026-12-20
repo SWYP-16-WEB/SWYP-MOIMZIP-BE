@@ -37,7 +37,7 @@ class S3PhotoDeletionServiceTest {
     private static final String KEY = "invitations/01234567-89ab-cdef-0123-456789abcdef.jpg";
     private static final String URL = "https://invite-images.s3.ap-northeast-2.amazonaws.com/" + KEY;
     private final S3Client s3 = mock(S3Client.class);
-    private final S3PhotoDeletionService service = new S3PhotoDeletionService(s3, BUCKET, "ap-northeast-2");
+    private final S3PhotoDeletionService service = new S3PhotoDeletionService(s3, BUCKET, "");
 
     @BeforeEach
     void setUp() {
@@ -123,10 +123,53 @@ class S3PhotoDeletionServiceTest {
 
     @Test
     void 버킷_설정이_비어_있으면_S3_주소는_실패하고_외부_주소는_건너뛴다() {
-        S3PhotoDeletionService unset = new S3PhotoDeletionService(s3, "", "ap-northeast-2");
+        S3PhotoDeletionService unset = new S3PhotoDeletionService(s3, "", "");
         clearInvocations(s3);
         assertThatThrownBy(() -> unset.delete(URL)).isInstanceOf(IllegalStateException.class);
         unset.delete("https://picsum.photos/seed/a/600/400");
+        verifyNoInteractions(s3);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://test-s3.moimzip.kr", "https://test-s3.moimzip.kr/", "http://localhost:9000"})
+    void S3_ENDPOINT가_있으면_그_주소의_경로_방식_사진을_삭제한다(String endpoint) {
+        S3PhotoDeletionService minio = new S3PhotoDeletionService(s3, BUCKET, endpoint);
+        minio.delete(S3Endpoint.photoUrl(endpoint, BUCKET, "ap-northeast-2", KEY));
+        verify(s3)
+                .deleteObject(
+                        DeleteObjectRequest.builder().bucket(BUCKET).key(KEY).build());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {URL, "https://s3.ap-northeast-2.amazonaws.com/" + BUCKET + "/" + KEY})
+    void S3_ENDPOINT가_있으면_AWS_주소는_삭제하지_않고_건너뛴다(String url) {
+        S3PhotoDeletionService minio = new S3PhotoDeletionService(s3, BUCKET, "https://test-s3.moimzip.kr");
+        clearInvocations(s3);
+        minio.delete(url);
+        verifyNoInteractions(s3);
+    }
+
+    @Test
+    void S3_ENDPOINT가_있어도_다른_버킷은_삭제하지_않고_WARN으로_남긴다(CapturedOutput output) {
+        S3PhotoDeletionService minio = new S3PhotoDeletionService(s3, BUCKET, "https://test-s3.moimzip.kr");
+        clearInvocations(s3);
+        minio.delete("https://test-s3.moimzip.kr/other/" + KEY);
+        verifyNoInteractions(s3);
+        assertThat(output).contains("WARN").contains("not the configured bucket");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "http://test-s3.moimzip.kr/invite-images/" + KEY,
+                "https://test-s3.moimzip.kr:8443/invite-images/" + KEY,
+                "https://test-s3.moimzip.kr/invite-images/" + KEY + "?x=1",
+                "https://test-s3.moimzip.kr/invite-images/invitations/not-a-uuid.jpg"
+            })
+    void S3_ENDPOINT의_버킷_주소인데_형식이_다르면_거부한다(String url) {
+        S3PhotoDeletionService minio = new S3PhotoDeletionService(s3, BUCKET, "https://test-s3.moimzip.kr");
+        clearInvocations(s3);
+        assertThatThrownBy(() -> minio.delete(url)).isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(s3);
     }
 
