@@ -27,14 +27,17 @@ public class UploadedPhotoVerifier {
     private final S3Client s3;
     private final String bucket;
     private final String region;
+    private final String endpoint;
 
     public UploadedPhotoVerifier(
             @Qualifier("photoS3Client") S3Client s3,
             @Value("${S3_BUCKET:}") String bucket,
-            @Value("${AWS_REGION:ap-northeast-2}") String region) {
+            @Value("${AWS_REGION:ap-northeast-2}") String region,
+            @Value("${S3_ENDPOINT:}") String endpoint) {
         this.s3 = s3;
         this.bucket = bucket;
         this.region = region;
+        this.endpoint = endpoint;
     }
 
     public static ApiException invalidKey() {
@@ -55,11 +58,7 @@ public class UploadedPhotoVerifier {
         if (!CONTENT_TYPES.contains(uploaded.contentType())) {
             throw new ApiException(ErrorCode.UNSUPPORTED_FILE_TYPE);
         }
-        return urlOf(bucket, region, photoKey);
-    }
-
-    public static String urlOf(String bucket, String region, String photoKey) {
-        return "https://" + bucket + ".s3." + region + ".amazonaws.com/" + photoKey;
+        return S3Endpoint.photoUrl(endpoint, bucket, region, photoKey);
     }
 
     private HeadObjectResponse head(String photoKey) {

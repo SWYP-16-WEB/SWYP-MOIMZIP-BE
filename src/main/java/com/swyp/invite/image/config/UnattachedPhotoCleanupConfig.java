@@ -24,9 +24,11 @@ class UnattachedPhotoCleanupConfig {
             @Qualifier("photoS3Client") S3Client s3,
             @Value("${S3_BUCKET:}") String bucket,
             @Value("${AWS_REGION:ap-northeast-2}") String region,
+            @Value("${S3_ENDPOINT:}") String endpoint,
             PhotoRemover remover,
             EventRepository events,
             Clock clock) {
-        return new UnattachedPhotoCleanupJob(s3, bucket, region, remover, events, clock, MAX_DELETIONS_PER_RUN);
+        return new UnattachedPhotoCleanupJob(
+                s3, bucket, region, endpoint, remover, events, clock, MAX_DELETIONS_PER_RUN);
     }
 }

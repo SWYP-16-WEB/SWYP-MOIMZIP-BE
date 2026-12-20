@@ -145,7 +145,7 @@ class UnattachedPhotoCleanupJobTest extends EntityTestSupport {
 
     @Test
     void 버킷_설정이_없으면_아무것도_하지_않는다() {
-        new UnattachedPhotoCleanupJob(s3, "", REGION, remover, events, clock, 500).runOnce();
+        new UnattachedPhotoCleanupJob(s3, "", REGION, "", remover, events, clock, 500).runOnce();
 
         verifyNoInteractions(s3, remover);
     }
@@ -165,7 +165,7 @@ class UnattachedPhotoCleanupJobTest extends EntityTestSupport {
     }
 
     private UnattachedPhotoCleanupJob job(int maxDeletions) {
-        return new UnattachedPhotoCleanupJob(s3, BUCKET, REGION, remover, events, clock, maxDeletions);
+        return new UnattachedPhotoCleanupJob(s3, BUCKET, REGION, "", remover, events, clock, maxDeletions);
     }
 
     @SafeVarargs

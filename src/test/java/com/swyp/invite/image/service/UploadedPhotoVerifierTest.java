@@ -27,7 +27,7 @@ class UploadedPhotoVerifierTest {
 
     private final S3Client s3 = mock(S3Client.class);
 
-    private final UploadedPhotoVerifier verifier = new UploadedPhotoVerifier(s3, "test-bucket", "ap-northeast-2");
+    private final UploadedPhotoVerifier verifier = new UploadedPhotoVerifier(s3, "test-bucket", "ap-northeast-2", "");
 
     @Test
     void 올라간_파일을_확인하고_사진_주소를_준다() {
@@ -40,6 +40,15 @@ class UploadedPhotoVerifierTest {
         org.mockito.Mockito.verify(s3).headObject(request.capture());
         assertThat(request.getValue().bucket()).isEqualTo("test-bucket");
         assertThat(request.getValue().key()).isEqualTo(KEY);
+    }
+
+    @Test
+    void S3_ENDPOINT가_있으면_그_주소로_사진_주소를_준다() {
+        uploaded(FIVE_MB, "image/jpeg");
+        UploadedPhotoVerifier minio =
+                new UploadedPhotoVerifier(s3, "test-bucket", "ap-northeast-2", "https://test-s3.moimzip.kr");
+
+        assertThat(minio.verify(KEY)).isEqualTo("https://test-s3.moimzip.kr/test-bucket/" + KEY);
     }
 
     @ParameterizedTest

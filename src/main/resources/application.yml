@@ -23,6 +23,7 @@ app:
       enabled: ${EVENT_RETENTION_DELETE_ENABLED:false}
       bucket: ${S3_BUCKET:}
       region: ${AWS_REGION:ap-northeast-2}
+      endpoint: ${S3_ENDPOINT:}
     expiry-cleanup:
       enabled: ${EVENT_EXPIRY_CLEANUP_ENABLED:false}
   reminder:
