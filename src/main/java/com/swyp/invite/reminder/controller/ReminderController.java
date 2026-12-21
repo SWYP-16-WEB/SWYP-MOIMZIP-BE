@@ -2,8 +2,6 @@ package com.swyp.invite.reminder.controller;
 
 import com.swyp.invite.global.docs.ApiErrors;
 import com.swyp.invite.global.error.ErrorCode;
-import com.swyp.invite.global.security.ClientIp;
-import com.swyp.invite.global.security.HostCodeAttemptLimiter;
 import com.swyp.invite.global.security.LoginUser;
 import com.swyp.invite.reminder.dto.ReminderResponse;
 import com.swyp.invite.reminder.dto.ReminderWriteRequest;
@@ -14,7 +12,6 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ReminderController {
     private final ReminderService service;
-    private final HostCodeAttemptLimiter hostCodeAttempts;
 
     @Operation(summary = "리마인드 조회 (회원)", description = "행사가 시작된 뒤에는 409")
     @SecurityRequirement(name = "session")
@@ -71,15 +67,13 @@ public class ReminderController {
     @Operation(summary = "리마인드 조회 (관리 코드)", description = "라이트 호스트가 로그인 없이 부름")
     @ApiResponse(responseCode = "200", description = "설정한 리마인드")
     @ApiResponse(responseCode = "204", description = "설정한 적이 없음", content = @Content)
-    @ApiErrors({ErrorCode.HOST_CODE_INVALID, ErrorCode.REMINDER_CLOSED, ErrorCode.TOO_MANY_ATTEMPTS})
+    @ApiErrors({ErrorCode.HOST_CODE_INVALID, ErrorCode.REMINDER_CLOSED})
     @GetMapping("/host/reminder")
     public ResponseEntity<ReminderResponse> getByHostCode(
             @Parameter(description = "이벤트를 만들 때 받은 관리 코드", required = true)
                     @RequestHeader(name = "X-Host-Code", required = false)
-                    String hostCode,
-            HttpServletRequest servletRequest) {
-        return hostCodeAttempts
-                .attempt(ClientIp.of(servletRequest), () -> service.getByHostCode(hostCode))
+                    String hostCode) {
+        return service.getByHostCode(hostCode)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
@@ -90,16 +84,14 @@ public class ReminderController {
         ErrorCode.HOST_CODE_INVALID,
         ErrorCode.REMINDER_CLOSED,
         ErrorCode.REMINDER_ALREADY_SENT,
-        ErrorCode.REMINDER_DISPATCH_STARTED,
-        ErrorCode.TOO_MANY_ATTEMPTS
+        ErrorCode.REMINDER_DISPATCH_STARTED
     })
     @PutMapping("/host/reminder")
     public ReminderResponse putByHostCode(
             @Parameter(description = "이벤트를 만들 때 받은 관리 코드", required = true)
                     @RequestHeader(name = "X-Host-Code", required = false)
                     String hostCode,
-            @Valid @RequestBody ReminderWriteRequest request,
-            HttpServletRequest servletRequest) {
-        return hostCodeAttempts.attempt(ClientIp.of(servletRequest), () -> service.putByHostCode(hostCode, request));
+            @Valid @RequestBody ReminderWriteRequest request) {
+        return service.putByHostCode(hostCode, request);
     }
 }
