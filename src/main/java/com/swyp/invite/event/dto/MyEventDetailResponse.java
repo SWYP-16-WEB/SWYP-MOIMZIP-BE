@@ -3,7 +3,7 @@ package com.swyp.invite.event.dto;
 import com.swyp.invite.event.entity.Event;
 import com.swyp.invite.event.entity.EventType;
 import com.swyp.invite.global.TimeConfig;
-import java.net.URI;
+import com.swyp.invite.image.service.S3Endpoint;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
@@ -34,19 +34,11 @@ public record MyEventDetailResponse(
                 event.getPlace(),
                 event.getRsvpDeadline(),
                 event.getPhotoUrl(),
-                photoKey(event.getPhotoUrl()),
+                S3Endpoint.photoKey(event.getPhotoUrl()),
                 expired ? null : event.getFee(),
                 expired ? null : event.getSettlementInfo(),
                 status,
                 event.getEditedAt() != null,
                 attendingCount);
-    }
-
-    private static String photoKey(String photoUrl) {
-        if (photoUrl == null) {
-            return null;
-        }
-        String path = URI.create(photoUrl).getPath();
-        return path.startsWith("/") ? path.substring(1) : path;
     }
 }

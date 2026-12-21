@@ -1,8 +1,6 @@
 package com.swyp.invite.rsvp.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,7 +12,6 @@ import com.swyp.invite.event.entity.Event;
 import com.swyp.invite.event.entity.EventType;
 import com.swyp.invite.event.repository.EventRepository;
 import com.swyp.invite.event.service.EventTimePolicy;
-import com.swyp.invite.global.security.HostCodeAttemptLimiter;
 import com.swyp.invite.global.security.HostCodeVerifier;
 import com.swyp.invite.global.security.SecurityConfig;
 import com.swyp.invite.reminder.repository.ReminderRepository;
@@ -30,7 +27,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -69,15 +65,10 @@ class HostRsvpControllerTest {
     @MockitoBean
     private Clock clock;
 
-    @MockitoBean
-    private HostCodeAttemptLimiter hostCodeAttempts;
-
     private Event light;
 
     @BeforeEach
     void setUp() {
-        given(hostCodeAttempts.attempt(anyString(), any()))
-                .willAnswer(invocation -> ((Supplier<?>) invocation.getArgument(1)).get());
         light = event().hostCodeHash(HASH).build();
         ReflectionTestUtils.setField(light, "id", 16L);
         given(clock.instant()).willReturn(Instant.parse("2027-01-17T03:00:00Z"));

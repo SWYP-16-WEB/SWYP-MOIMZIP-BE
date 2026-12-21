@@ -95,6 +95,8 @@ FRONTEND_URL=
 
 `FRONTEND_URL`은 사용자가 브라우저에서 보는 프론트엔드 주소다(끝에 `/`를 붙이지 않는다). 카카오가 돌아올 주소와 로그인 뒤 이동할 화면의 주소를 이 값으로 만든다.
 
+`S3_ENDPOINT`는 AWS S3 대신 S3 호환 저장소(MinIO 등)를 쓸 때만 넣는다(예: `https://test-s3.moimzip.kr`). dev 서버 전용이고 운영은 비워 둔다. 값이 있으면 사진 업로드·확인·삭제가 모두 이 주소로 경로 방식(`{S3_ENDPOINT}/{버킷}/{키}`) 접속하고, 사진 주소도 이 모양으로 만든다. 접속 키는 AWS SDK 기본 자격 증명 체인을 그대로 쓰므로 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`에 그 저장소의 키를 넣는다.
+
 ## SES 리마인드 이메일 전송
 
 호스트가 입력한 제목·본문을 일반 텍스트로 수신자 한 명에게 전송한다. 초대장 링크나 기본 안내 문구를 추가하지 않는다. 내부 `ReminderEmailSender.send(recipient, title, message)`를 사용하며 공개 발송 API는 두지 않는다.
@@ -149,7 +151,7 @@ SES_FROM_EMAIL=no-reply@example.com
 
 준비와 최종 DB 삭제는 이벤트 행을 잠그는 짧은 트랜잭션에서 수행하고 S3 호출은 트랜잭션 밖에서 수행한다. 최종 삭제 전에 행사 일시·사진 URL·현재 보관 기한을 재확인한다. 다른 이벤트가 같은 사진 URL을 사용하면 자동 삭제를 보류하므로 해당 데이터는 운영 확인이 필요하다. S3 호출 중 새로운 사진 참조가 생기는 경쟁을 현재 스키마만으로 완전히 막지는 못한다. 사진 연결 API는 객체 키의 단독 소유를 보장해야 하며, 서로 다른 URL이 같은 객체를 가리키는 별칭도 본 작업에서 관리하지 않는다.
 
-삭제 주소는 HTTPS인 설정 버킷의 AWS S3 virtual-host/path-style 주소와 `invitations/<UUID>.jpg|png|webp` 경로만 허용한다. 다른 버킷·호스트·임의 키·쿼리·인코딩 경로는 거부하고 DB를 유지한다. 사용자 URL에 직접 HTTP 요청하지 않는다. SDK의 기본 자격 증명 체인을 사용하고 각 S3 API는 전체 10초·단일 시도 5초, SDK 자동 재시도 없이 다음 작업에서 재처리한다.
+삭제 주소는 HTTPS인 설정 버킷의 AWS S3 virtual-host/path-style 주소와 `invitations/<UUID>.jpg|png|webp` 경로만 허용한다. `S3_ENDPOINT`가 있으면 AWS 주소 대신 `{S3_ENDPOINT}/{버킷}/` 아래 주소만 허용한다. 다른 버킷·호스트·임의 키·쿼리·인코딩 경로는 거부하고 DB를 유지한다. 사용자 URL에 직접 HTTP 요청하지 않는다. SDK의 기본 자격 증명 체인을 사용하고 각 S3 API는 전체 10초·단일 시도 5초, SDK 자동 재시도 없이 다음 작업에서 재처리한다.
 
 S3 버전 관리가 미설정이면 일반 객체 삭제를 수행한다. `Enabled`/`Suspended`이면 정확히 같은 객체 키의 모든 버전과 삭제 마커를 조회·삭제한 뒤 남은 버전이 없는지 확인한다. 비슷한 prefix의 다른 객체는 지우지 않는다. IAM에는 `s3:GetBucketVersioning`, `s3:DeleteObject`가 필요하며 버전 관리 버킷은 `s3:ListBucketVersions`, `s3:DeleteObjectVersion`도 필요하다. Object Lock·MFA·권한 거절은 실패로 남기고 우회하지 않는다. [S3 DeleteObject](https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteObject.html), [ListObjectVersions](https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectVersions.html)
 

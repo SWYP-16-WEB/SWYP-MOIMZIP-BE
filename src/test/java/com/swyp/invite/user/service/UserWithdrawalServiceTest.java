@@ -106,7 +106,7 @@ class UserWithdrawalServiceTest extends EntityTestSupport {
         UserWithdrawalService realPhotos = new UserWithdrawalService(
                 userRepository,
                 eventRepository,
-                new PhotoRemover(new S3PhotoDeletionService(s3, "invite-images", "ap-northeast-2")),
+                new PhotoRemover(new S3PhotoDeletionService(s3, "invite-images", "")),
                 kakaoUnlinkClient);
 
         realPhotos.withdraw(user.getId());

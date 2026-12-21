@@ -2,7 +2,6 @@ package com.swyp.invite.reminder.controller;
 
 import static com.swyp.invite.global.security.LoginTestSupport.loginAs;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -16,7 +15,6 @@ import com.swyp.invite.event.entity.Event;
 import com.swyp.invite.event.entity.EventType;
 import com.swyp.invite.event.repository.EventRepository;
 import com.swyp.invite.event.service.EventTimePolicy;
-import com.swyp.invite.global.security.HostCodeAttemptLimiter;
 import com.swyp.invite.global.security.HostCodeVerifier;
 import com.swyp.invite.global.security.SecurityConfig;
 import com.swyp.invite.reminder.entity.Reminder;
@@ -63,16 +61,11 @@ class ReminderControllerTest {
     @MockitoBean
     private Clock clock;
 
-    @MockitoBean
-    private HostCodeAttemptLimiter hostCodeAttempts;
-
     private Event member;
     private Event light;
 
     @BeforeEach
     void setUp() {
-        given(hostCodeAttempts.attempt(anyString(), any()))
-                .willAnswer(invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get());
         User host = new User("reminder-host", "모임장");
         ReflectionTestUtils.setField(host, "id", 7L);
         member = event().hostUser(host).build();

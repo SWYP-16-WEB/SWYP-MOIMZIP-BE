@@ -7,4 +7,4 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("app.event.retention-delete")
 public record EventRetentionDeleteProperties(
-        @NotBlank String bucket, @NotBlank String region) {}
+        @NotBlank String bucket, @NotBlank String region, String endpoint) {}

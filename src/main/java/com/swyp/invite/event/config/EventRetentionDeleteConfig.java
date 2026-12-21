@@ -4,6 +4,7 @@ import com.swyp.invite.event.repository.EventRepository;
 import com.swyp.invite.event.service.EventRetentionDeleteJob;
 import com.swyp.invite.event.service.EventRetentionDeleteService;
 import com.swyp.invite.event.service.EventTimePolicy;
+import com.swyp.invite.image.service.S3Endpoint;
 import com.swyp.invite.image.service.S3PhotoDeletionService;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -12,7 +13,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 
 @Configuration(proxyBeanMethods = false)
@@ -22,8 +22,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 public class EventRetentionDeleteConfig {
     @Bean
     S3Client retentionS3Client(EventRetentionDeleteProperties properties) {
-        return S3Client.builder()
-                .region(Region.of(properties.region()))
+        return S3Endpoint.client(properties.region(), properties.endpoint())
                 .overrideConfiguration(config -> config.apiCallTimeout(Duration.ofSeconds(10))
                         .apiCallAttemptTimeout(Duration.ofSeconds(5))
                         .retryStrategy(retry -> retry.maxAttempts(1)))
@@ -33,7 +32,7 @@ public class EventRetentionDeleteConfig {
     @Bean
     S3PhotoDeletionService s3PhotoDeletionService(
             @Qualifier("retentionS3Client") S3Client client, EventRetentionDeleteProperties properties) {
-        return new S3PhotoDeletionService(client, properties.bucket(), properties.region());
+        return new S3PhotoDeletionService(client, properties.bucket(), properties.endpoint());
     }
 
     @Bean
