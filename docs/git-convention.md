@@ -3,17 +3,17 @@
 ## 작업 순서
 
 1. 이슈를 먼저 만든다. 제목은 `<type>: <제목>`, 담당자는 본인. 이미 있으면 그 번호를 쓴다.
-2. `dev`에서 `<type>/<이슈번호>-<짧은-설명>` 브랜치를 만든다.
+2. `develop`에서 `<type>/<이슈번호>-<짧은-설명>` 브랜치를 만든다.
 3. 작업하고 커밋한다.
-4. `dev`로 PR을 올린다. 본문에 `close #이슈번호`를 적는다.
+4. `develop`으로 PR을 올린다. 본문에 `close #이슈번호`를 적는다.
 
 세부 규칙은 아래 각 절을 따른다.
 
 ## 브랜치
 
-- `dev`: 기본 브랜치. 작업은 모두 여기에 먼저 병합한다. 직접 push 금지, PR로만 병합. 병합하면 1분쯤 안에 dev 서버(`test-api.moimzip.kr`)에 자동으로 반영된다.
-- `main`: 운영. 직접 push 금지, 배포하기로 정했을 때 그동안 모인 변경을 `dev` → `main` PR로만 병합한다. 병합할 때마다 GitHub Actions가 EC2에 자동 배포하고, 서버가 다시 떠서 모든 사용자가 로그아웃된다.
-- 작업 브랜치: `dev`에서 분기하고 병합 후 삭제.
+- `develop`: 기본 브랜치. 작업은 모두 여기에 먼저 병합한다. 직접 push 금지, PR로만 병합. 병합하면 1분쯤 안에 dev 서버(`test-api.moimzip.kr`)에 자동으로 반영된다.
+- `main`: 운영. 직접 push 금지, 배포하기로 정했을 때 그동안 모인 변경을 `develop` → `main` PR로만 병합한다. 병합할 때마다 GitHub Actions가 EC2에 자동 배포하고, 서버가 다시 떠서 모든 사용자가 로그아웃된다.
+- 작업 브랜치: `develop`에서 분기하고 병합 후 삭제.
 
 ```
 <type>/<이슈번호>-<짧은-설명>
@@ -51,14 +51,14 @@
 - 본문에 `close #이슈번호`를 적어 이슈를 자동으로 닫는다.
 - 리뷰 승인은 당분간 필수로 두지 않는다. 자동 빌드가 통과하면 병합한다.
 - CodeRabbit이 PR에 리뷰를 단다(`.coderabbit.yaml`). 참고 의견이라 병합 조건이 아니다. 자동으로 달리지 않으면 PR에 `@coderabbitai review` 댓글을 단다.
-- 작업 PR은 Squash merge로 병합해 `dev`에는 PR당 커밋 하나만 남긴다.
-- `dev` → `main` PR은 Squash가 아니라 Merge commit으로 병합한다. Squash로 하면 두 브랜치의 이력이 갈라진다.
+- 작업 PR은 Squash merge로 병합해 `develop`에는 PR당 커밋 하나만 남긴다.
+- `develop` → `main` PR은 Squash가 아니라 Merge commit으로 병합한다. Squash로 하면 두 브랜치의 이력이 갈라진다.
 - 병합 메시지 제목은 `<type>: <제목> (#PR번호)`, 본문은 변경 요약 서너 줄로 정리한다.
 - 병합 전 `./gradlew build` 통과 필수. PR을 올리거나 고치면 GitHub Actions가 같은 명령을 자동으로 돌린다(`.github/workflows/build.yml`).
 
 ## backend.md 수정
 
 - `docs/backend.md`만 고치는 이슈·PR·커밋의 제목은 `docs: backend.md v0.NN`으로 하고, 무엇을 왜 고쳤는지는 본문에 적는다. 예: `docs: backend.md v0.22 (#27)`
-- 문서 PR은 한 번에 하나만 열고, 버전은 `dev`의 다음 번호를 쓴다. 버전 줄과 변경 이력의 같은 자리를 고치므로 둘이 함께 열려 있으면 충돌한다.
+- 문서 PR은 한 번에 하나만 열고, 버전은 `develop`의 다음 번호를 쓴다. 버전 줄과 변경 이력의 같은 자리를 고치므로 둘이 함께 열려 있으면 충돌한다.
 - 에러 코드 표와 테이블 표의 행은 코드와 같은 PR에서 고친다. 문서만 먼저 고치면 `ErrorCodeTest`와 `SchemaTest`가 실패한다.
 - 그 기능 PR에서는 그 행만 고치고 버전은 올리지 않는다. 버전, 변경 이력, 그 밖의 설명은 문서 PR에서 고친다.
