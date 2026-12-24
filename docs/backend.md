@@ -11,7 +11,7 @@
 
 - 서비스명: 모임집(Zip) (SRC-09 PRD 루트)
 - 서비스 종류: 웹
-- 버전: v0.43
+- 버전: v0.44
 - 상태: 작성 중(2주차 범위 완료)
 - 현재 단계: 3~5주차 : API 만들고 테스트하기 (2주차 범위를 마치고 넘어옴. 팀 빌딩~2주차의 미정 항목은 3주차 회의에서 정함)
 - 작성자와 결정권자: 백엔드
@@ -130,7 +130,7 @@ DB 설계는 사람이 판단한다. AI 초안은 개발자가 정하기 전까�
 - **C1** 필수 · DB 종류와 선택 이유 — 결정: MySQL 8.4 (관계형), 운영 DB는 AWS RDS. 이유는 백엔드 3명 모두 다뤄 본 스택(B1)이고 RDS 비용은 크레딧으로 감당할 수 있음(개발자 답변, v0.15). v0.14의 「RDS와 EC2 안 Docker MySQL 중 미정」에서 바뀜 / 근거: B1, SRC-02, 개발자 답변 / 정한 사람: 백엔드 / 상태: 확정
 - **C2** 필수 · 테이블·컬럼 → 아래 표 — 결정: 아래 표. SRC-09(11-18판)에 맞춰 AI 초안을 다시 씀: 테이블 4개(users, events, checklist_items, rsvps). reminders는 rsvps에 합쳐 email과 reminder_status 두 컬럼으로 둠(개발자 결정, v0.15). 초대장 값은 events에 합침(개발자 결정, v0.14). 11-18판 때문에 바뀐 초안: checklist_items에 담당자·마감일·메모 추가, events의 제목·장소 16자 제한과 시간 형식·응답 마감일 필수 여부(OPEN-22), start_mode가 PRD에 생김(OPEN-19), 전화번호를 응답과 함께 받는 문제(OPEN-09). v0.14에서 개발자가 정한 것(초대장 합침, host_name 뺌, 계좌번호·예금주·전화번호 암호화, 순서 컬럼 없음, updated_at)은 그대로 둠. v0.15(SRC-11 팀 회의): rsvps.user_id와 events.host_password_hash를 빼고, reminders.phone을 email로 바꾸고, events에 photo_url·reminder_at을 더함. v0.15(SRC-12, 개발자 결정): 피그마에 화면이 없는 값의 컬럼(template_code, invitation_text, invitation_edited_at, headcount, rsvps.updated_at, checklist_items의 assignee·due_date·memo, users.profile_image_url)을 빼고, 계좌번호·예금주를 settlement_info 한 칸으로 바꾸고, reminder_message를 더함. 게스트 이메일은 암호화로 정함. 개발자가 표 전체를 검토함(v0.15): rsvps.status를 attendance로 바꾸고, start_mode는 화면 이동에만 쓰는 값이라 빼고, reminder_message는 500자로 둠. 관리 코드는 해시만 저장(host_code_hash), title·place는 VARCHAR(50)으로 정함. v0.16(개발자 결정): 직접 입력한 유형 글자를 담는 events.event_type_custom을 더하고 event_type에는 정해진 10개 값만 저장함(v0.15의 「event_type 한 칸에 9종 또는 직접 입력한 글자」를 바꿈). DB 저장 값 이름도 정함(표 아래). v0.17(개발자 결정): 암호화해서 저장하는 events.settlement_info와 rsvps.email을 VARCHAR(255)에서 VARCHAR(512)로 넓히고, events.share_code를 필수로 함(표 아래). 리마인드 설정(보낼 시각, 문구)을 events의 두 컬럼에서 reminders 테이블로 나눠 테이블이 5개가 됨: 리마인드 기능이 자기 데이터를 갖게 하고, 한 이벤트에 여러 번 보내게 될 때 고칠 곳을 줄이려는 것. 게스트 이메일과 발송 상태는 rsvps에 그대로 둠(이메일은 참석현황에도 보이는 값). v0.18(개발자 결정. SRC-13·14를 보고 정함): reminders에 title을 더하고 title과 message를 필수로 함, checklist_items에 memo와 purchase_url을 더하고 needs_purchase를 뺌, events에 edited_at을 더함(「수정됨」 표시), users에 email과 settlement_info를 더함(마이페이지, 암호화). 테이블은 그대로 5개. 새 컬럼의 이름과 길이는 AI 안을 개발자가 그대로 정함. v0.33: events.fee는 nullable INT, 1~9,999,999원 CHECK로 추가(구현 PR #69의 테이블 표·SQL). 이메일은 rsvps에 유지하며 이번 변경에 이메일 분리·최종 참석 인원 컬럼은 없음. v0.34: reminders.status는 VARCHAR(20), NOT NULL, PENDING/SENT CHECK로 추가(구현 PR #72의 테이블 표·SQL). 기존 rsvps.reminder_status는 개인별 결과로 유지하며 이메일 분리·최종 참석 인원 컬럼은 추가하지 않음. v0.36(개발자 결정, SRC-18): event_type에 저장하는 정해진 값이 12개로 늘어남(YEAR_END_PARTY, CHRISTMAS_PARTY. 컬럼은 그대로이고 테이블 표의 행 설명은 #63에서 고침). v0.15에 뺀 users.profile_image_url을 되살리기로 함(컬럼은 구현 PR에서 테이블 표와 V1에 더함. 타입과 길이는 정하지 않음) / 근거: SRC-18, SRC-17, SRC-16, 도메인 모델(A3 초안), SRC-09, SRC-11, SRC-12, SRC-13, SRC-14, 개발자 답변 / 정한 사람: 백엔드 / 상태: 확정
 - **C3** 필수 · 키·관계·삭제 정책 → 아래 표 — 결정: 회원이 탈퇴하면 그 회원의 이벤트를 지움. 연쇄 삭제는 JPA cascade가 아니라 DB 외래 키의 `ON DELETE CASCADE`로 하고(`V1__init.sql`에 적음), Hibernate가 알도록 엔티티에 `@OnDelete(action = OnDeleteAction.CASCADE)`를 붙이는 안(정확한 동작은 Hibernate 공식 문서 확인 필요). v0.14에 정했던 `rsvps.user_id`(`ON DELETE SET NULL`)와 탈퇴 시 응답 익명 처리는 뺌: 팀 회의에서 참여한 이벤트를 회원과 잇지 않기로 함(SRC-11, 개발자 확정 v0.15). reminders 테이블도 rsvps에 합쳐 관계가 셋으로 줄어듦. 탈퇴는 범위에 넣음(화면은 피그마 현재 5-3에 생김, v0.18) / 근거: 개발자 답변(질문 목록, v0.14 채팅, v0.15) / 정한 사람: 백엔드 / 상태: 확정
-- **C4** 유니크 제약·인덱스 — 결정: 유니크는 users.kakao_id, events.share_code, events.host_code_hash(관리 코드의 해시), reminders.event_id(이벤트당 리마인드 하나, v0.17). 같은 이벤트에 같은 이름의 응답이 여러 개 들어와도 막지 않고 그대로 둠: 이름만으로는 같은 사람인지 알 수 없고 응답 변경 기능도 없음(개발자 결정, v0.15). 인덱스는 외래 키 외에 따로 두지 않고 느려지면 다시 봄. 이벤트의 주인은 회원(events.host_user_id)과 라이트 호스트(events.host_code_hash) 중 정확히 하나만 채우도록 CHECK 제약(`ck_events_one_host`)을 둠: 둘 다 비면 누구도 관리할 수 없는 이벤트가 되고, 둘 다 차면 주인이 둘이 됨(개발자 결정, v0.17) / 근거: 개발자 답변 / 정한 사람: 백엔드 / 상태: 확정
+- **C4** 유니크 제약·인덱스 — 결정: 유니크는 users.kakao_id, events.share_code, events.host_code_hash(관리 코드의 해시), reminders.event_id(이벤트당 리마인드 하나, v0.17. v0.44: (event_id, type) 조합으로 바뀜. 이벤트마다 종류별로 하나, #163). 같은 이벤트에 같은 이름의 응답이 여러 개 들어와도 막지 않고 그대로 둠: 이름만으로는 같은 사람인지 알 수 없고 응답 변경 기능도 없음(개발자 결정, v0.15). 인덱스는 외래 키 외에 따로 두지 않고 느려지면 다시 봄. 이벤트의 주인은 회원(events.host_user_id)과 라이트 호스트(events.host_code_hash) 중 정확히 하나만 채우도록 CHECK 제약(`ck_events_one_host`)을 둠: 둘 다 비면 누구도 관리할 수 없는 이벤트가 되고, 둘 다 차면 주인이 둘이 됨(개발자 결정, v0.17) / 근거: 개발자 답변 / 정한 사람: 백엔드 / 상태: 확정
 - **C5** 스키마 변경(마이그레이션)·백업·가짜 데이터 — 결정: 스키마 변경은 지금부터 Flyway로 함. 첫 스키마는 `V1__init.sql` 하나로 시작하고, 로컬·운영 모두 `ddl-auto: validate`로 둠. 출시 전에는 V1을 고치고 DB를 초기화해도 되고, 출시 후에는 이미 적용한 파일을 고치지 않고 새 버전 파일만 추가함. v0.11의 「`ddl-auto: update`로 함」을 뒤집음: `update`는 `local` 프로필에만 있고 `prod`에는 설정이 없어 운영 DB에 테이블이 만들어지지 않음(v0.13 리뷰). 운영 DB 변경도 Flyway 마이그레이션 파일로 함(개발자 답변 「flyway로」). 로컬·테스트 데이터는 모두 가짜 데이터(`user1@example.com` 같은 값)로 만들고, 운영 DB에서는 테스트하지 않음. 백업: 출시 전에는 데이터를 버려도 되므로 백업 없이 감. 출시 후에는 운영 DB에 마이그레이션을 적용하기 직전에 배포 담당이 백업을 받음(RDS면 스냅샷, EC2 안 MySQL이면 `mysqldump` 파일. DB 위치는 C1, 배포 담당은 F4) / 근거: 개발자 답변(v0.13 리뷰, 채팅) / 정한 사람: 백엔드 / 상태: 확정 / 확인: 테스트로 확인됨 (v0.17. Testcontainers의 MySQL 8.4에 V1을 적용하고 엔티티 검증과 제약 테스트를 통과, `./gradlew build`. v0.18에 V1을 고친 뒤 다시 실행해 테스트 32개 통과, 이 가운데 하나는 04절 테이블 표의 컬럼 이름과 실제 컬럼이 같은지 비교함. 로컬 DB를 초기화한 뒤 `./gradlew bootRun`으로 서버가 뜨고 고친 V1이 적용되는 것도 확인. Claude Code가 로컬에서 실행. Docker 실행 경로는 v0.18에 다시 돌리지 않았고 운영 DB 적용은 미확인)
 
 | 테이블 | 컬럼 | 타입 | 제약 (필수·기본값·유니크·키) | 이유 | 상태 |
@@ -175,14 +175,15 @@ DB 설계는 사람이 판단한다. AI 초안은 개발자가 정하기 전까�
 | rsvps | reminder_status | VARCHAR(20) | 비어 있을 수 있음 | 개인별 최종 결과 PENDING / SENT / FAILED. 이메일이 없으면 비워 둠. 재시도 중에는 PENDING을 유지하며 상세 이력은 reminder_deliveries에 저장(BE 결정, #83) | 확정 |
 | rsvps | created_at | DATETIME | 필수 | 응답 시각 | 확정 |
 | reminders | id | BIGINT | PK, 자동 증가 | 리마인드 설정 구분. 호스트가 리마인드를 설정한 이벤트에만 행이 있음(개발자 결정, v0.17. v0.16까지는 events의 두 컬럼) | 확정 |
-| reminders | event_id | BIGINT | 필수, 유니크, FK → events.id | 어느 이벤트의 리마인드인지. 지금은 이벤트당 하나라 유니크를 둠. 한 이벤트에 여러 번 보내게 되면 유니크만 뺌(개발자 결정, v0.17) | 확정 |
+| reminders | event_id | BIGINT | 필수, FK → events.id, type과 조합 유니크 | 어느 이벤트의 리마인드인지. 지금은 이벤트당 하나라 유니크를 둠. 한 이벤트에 여러 번 보내게 되면 유니크만 뺌(개발자 결정, v0.17). v0.44: 정산 리마인드가 생겨 이벤트마다 종류별로 하나로 바뀜(#163) | 확정 |
+| reminders | type | VARCHAR(20) | 필수, 기본 EVENT, CHECK: EVENT / SETTLEMENT | 리마인드 종류. EVENT는 행사 전 리마인드, SETTLEMENT는 행사 후 정산 리마인드. V2 이전의 행은 EVENT(#163) | 확정 |
 | reminders | remind_at | DATETIME | 필수 | 리마인드 발송 시각. 화면의 「언제」 칩과 시·분으로 계산한 시각을 저장하는 안(피그마 2-3). v0.16까지 events.reminder_at | 확정 |
 | reminders | title | VARCHAR(50) | 필수 | 리마인드 메일의 제목(피그마 현재 2-3 「보낼 문구」의 첫 칸. 화면의 글자 수 표시는 28자). 필수(개발자 결정, v0.18). 길이 50은 events.title처럼 여유를 둠 | 확정 |
 | reminders | status | VARCHAR(20) | 필수, CHECK: PENDING / SENT | 예약·처리 중 PENDING, 대상 전체 처리 종료 시 SENT(전체 성공을 의미하지 않음). API-08은 예약 행이 없으면 NONE. 개별 결과는 reminder_deliveries에 보존(BE 결정, #83) | 확정 |
 | reminders | message | VARCHAR(500) | 필수 | 호스트가 입력한 리마인드 본문. 기본 문구 미제공(빈칸 시작), API-14 입력 최대 81자·공백 및 줄바꿈 포함. 빈 본문은 서버에서 거부. DB 길이 500은 저장 여유 유지(PM 피드백 및 #83) | 확정 |
 | reminders | dispatch_started_at | DATETIME | 비어 있을 수 있음 | 최초 대상 확정 시각. 값이 있으면 설정 수정 차단(BE 결정, #83) | 확정 |
 | reminders | target_count | INT | 비어 있을 수 있음, CHECK: 0 이상 | 확정 대상 수. 미시작은 NULL, 대상 없음은 0(BE 결정, #83) | 확정 |
-| reminders | dispatch_result | VARCHAR(30) | 비어 있을 수 있음, CHECK: PROCESSED / NO_TARGETS / EVENT_STARTED | 종료 사유. 처리 중에는 NULL(BE 결정, #83) | 확정 |
+| reminders | dispatch_result | VARCHAR(30) | 비어 있을 수 있음, CHECK: PROCESSED / NO_TARGETS / EVENT_STARTED / EVENT_EXPIRED | 종료 사유. 처리 중에는 NULL(BE 결정, #83) | 확정 |
 | reminder_deliveries | id | BIGINT | PK, 자동 증가 | 예약·응답별 발송 기록(BE 결정, #83) | 확정 |
 | reminder_deliveries | reminder_id | BIGINT | 필수, FK → reminders.id, ON DELETE CASCADE | rsvp_id와 조합 유니크 | 확정 |
 | reminder_deliveries | rsvp_id | BIGINT | 필수, FK → rsvps.id, ON DELETE CASCADE | 이메일을 복제하지 않고 암호화된 응답 참조 | 확정 |
@@ -191,7 +192,7 @@ DB 설계는 사람이 판단한다. AI 초안은 개발자가 정하기 전까�
 | reminder_deliveries | next_attempt_at | DATETIME | 비어 있을 수 있음 | PENDING의 재시도 가능 시각 또는 SENDING의 회수 가능 시각. 종료 시 NULL | 확정 |
 | reminder_deliveries | last_attempt_at | DATETIME | 비어 있을 수 있음 | 가장 최근 시도 선점 시각 | 확정 |
 | reminder_deliveries | ses_message_id | VARCHAR(255) | 비어 있을 수 있음 | 성공 시 SES 접수 ID. 실제 수신 보장은 아님 | 확정 |
-| reminder_deliveries | failure_code | VARCHAR(30) | 비어 있을 수 있음, CHECK: SEND_FAILED / EVENT_STARTED / LEASE_EXPIRED | 오류 원문·개인정보 대신 실패 분류만 보관 | 확정 |
+| reminder_deliveries | failure_code | VARCHAR(30) | 비어 있을 수 있음, CHECK: SEND_FAILED / EVENT_STARTED / LEASE_EXPIRED / EVENT_EXPIRED | 오류 원문·개인정보 대신 실패 분류만 보관 | 확정 |
 
 v0.11 초안에서 뺀 컬럼: rsvps.phone(reminders로 옮김. 11-18판 때문에 다시 볼 것, OPEN-09), events.message·image_url(템플릿 방식으로 바뀜. 사진 첨부가 정해지면 사진 컬럼이 다시 필요, OPEN-23), events.concept(「AI가 만든 컨셉」은 SRC-06에만 있고 PRD에 없음). v0.14에서 뺀 컬럼: events.host_name(초대장의 호스트 이름, PRD에 없음, 개발자 결정). 체크리스트 순서 컬럼은 두지 않음(개발자 결정, 순서 바꾸기 기능 없음). v0.15에서 되살린 컬럼: checklist_items의 담당자(v0.11의 assignee_user_id를 뺐으나 11-18판 7-2에 담당자가 생김. 회원을 가리키는 키가 아니라 텍스트 초안). events.start_mode·headcount는 PM 답을 기다리며 표에 남겨 둠(OPEN-19·14). v0.15(SRC-11 팀 회의)에서 뺀 컬럼: rsvps.user_id(참여한 이벤트를 회원과 잇지 않음), events.host_password_hash(비밀번호 대신 입장 코드). 바꾼 컬럼: reminders.phone → email. 더한 컬럼: events.photo_url, events.reminder_at. 그 뒤 reminders 테이블을 없애고 rsvps.email·reminder_status로 합침(개발자 결정, v0.15). v0.15(SRC-12, 개발자 결정)에서 뺀 컬럼: events.template_code·invitation_text·invitation_edited_at·headcount, rsvps.updated_at, users.profile_image_url. 보류한 컬럼: checklist_items의 assignee·due_date·memo·product_url. 뺀 컬럼: events.start_mode(화면 이동에만 쓰는 값). 이름을 바꾼 컬럼: rsvps.status → attendance. 바꾼 컬럼: events.account_number·account_holder → settlement_info. 더한 컬럼: events.reminder_message. v0.16(개발자 결정)에서 더한 컬럼: events.event_type_custom(직접 입력한 유형 글자. event_type에는 정해진 값만 저장).
 
@@ -206,7 +207,7 @@ v0.18에서 바꾼 것(개발자 결정. 기능명세 시트 SRC-13과 피그마
 | 회원 1 : 이벤트 N | events.host_user_id | 1:N | `ON DELETE CASCADE` (개발자 답변: 회원이 탈퇴하면 그 회원의 이벤트를 지움). 이벤트에 딸린 체크리스트 항목·응답도 아래 행에 따라 함께 지워짐 | 확정 |
 | 이벤트 1 : 체크리스트 항목 N | checklist_items.event_id | 1:N | `ON DELETE CASCADE` | 확정 |
 | 이벤트 1 : RSVP N | rsvps.event_id | 1:N | `ON DELETE CASCADE` | 확정 |
-| 이벤트 1 : 리마인드 0 또는 1 | reminders.event_id (유니크) | 1:1 | `ON DELETE CASCADE` (v0.17) | 확정 |
+| 이벤트 1 : 리마인드 N (종류별 0 또는 1) | reminders.event_id (type과 조합 유니크, v0.44) | 1:N | `ON DELETE CASCADE` (v0.17) | 확정 |
 
 테이블 표는 개발자가 표 전체를 보고 정함(v0.15). 게스트가 응답을 바꿀 때 쓸 본인 확인 값(OPEN-13)은 방법이 정해지면 rsvps에 컬럼을 더한다.
 
@@ -217,7 +218,7 @@ erDiagram
     users ||--o{ events : "호스트 (라이트 호스트면 없음)"
     events ||--o{ checklist_items : "준비보드"
     events ||--o{ rsvps : "참석 응답"
-    events ||--o| reminders : "리마인드 설정 (없을 수 있음)"
+    events ||--o{ reminders : "리마인드 설정 (종류별 하나, 없을 수 있음)"
 
     users {
         BIGINT id PK
@@ -266,7 +267,8 @@ erDiagram
     }
     reminders {
         BIGINT id PK
-        BIGINT event_id FK "유니크, 이벤트당 하나"
+        BIGINT event_id FK "type과 조합 유니크"
+        VARCHAR type "EVENT 또는 SETTLEMENT, 필수"
         DATETIME remind_at "KST"
         VARCHAR status "PENDING 또는 SENT, 필수"
         VARCHAR title
@@ -614,6 +616,7 @@ PR의 AI 사용 표시 형식: <예: AI 사용 있음·없음 / AI가 만든 부
 | v0.41 | API-08·10 참석현황의 각 rsvps 항목에 rsvpId(number)를 추가 | 프론트엔드가 목록 항목을 구분할 고유 ID를 요청했고 개발자가 기존 rsvps.id 반환을 채택. 두 API에 적용하기로 확인함 | API-08·10, D2, 17·18·19절. 구현 PR #124. DB·에러 코드 표 변경 없음 | 백엔드(결정), 프론트엔드(식별자 요청). 다른 API 계약의 합의 상태는 유지 | 각 응답의 rsvpId를 목록 식별자로 사용. 모임별 순번·회원 ID가 아니며 번호는 연속되지 않을 수 있음 |
 | v0.42 | 새로 정한 API 계약 없이 병합된 구현을 문서에 맞춤. ① 쓰이지 않은 사진 정리 작업의 세부를 적음: S3 목록을 DB의 사진 주소와 대조, 매일 04:00(한국 시간), 스위치 `UNATTACHED_PHOTO_CLEANUP_ENABLED`(기본 꺼짐), 한 번에 500개 상한과 사진이 붙은 이벤트가 없을 때 건너뛰기, `image` 패키지(v0.27의 「정하지 않은 것: 도는 시각」을 채움. 담당은 그대로 미정) ② API 문서(Swagger)는 `local` 프로필에서만 켬. 설명은 백엔드 A 담당 API 10개에만 붙이기로 했다가(2026-12-09) 백엔드 B·C 담당 API 15개에도 붙이기로 바꿈(2026-12-11. 팀원의 컨트롤러에 직접 적음) ③ 병합된 다섯 기능(라이트 호스트 참석현황 #99, 이벤트 만들기의 사진 연결 #105, 초대장 수정 #107, 회원 탈퇴 #111, 프로필 사진 #109)의 API 행에 남은 「구현은 없음」을 구현 번호로 고침 | ①은 문서가 비워 둔 것을 구현한 대화의 AI가 정했고 개발자가 2026-12-10에 번호로 설명을 듣고 「다 맞아」로 확인함. ②는 개발자가 2026-12-09에 선택지와 추천안을 보고 「추천대로 하자」로 정함(운영 서버에서 API 목록과 요청 모양이 누구에게나 보이지 않게. 설명은 이 문서와 Notion에 이어 같은 내용을 세 번째로 적는 일이라 요약까지만). 설명의 범위는 개발자가 2026-12-11에 「근데 스웨거 다른 애들거는 못해?」라고 물은 뒤 두 방법 중 추천안에 「추천대로 하자」로 답해 바꿈(설명이 코드 옆에 있어야 API를 고칠 때 같이 고치기 쉽고, 문서에 틀리게 나오던 성공 코드도 함께 고칠 수 있음). ③은 v0.40이 인계 메모에만 적고 미룬 것 | 05절 표 아래의 「API가 아닌 서버 작업」, 07절 환경 변수 표, B1, B2, API-01·05·10·12·16·20의 구현 문구, OPEN-23, 17·18·19절, `docs/requirements.md`(기준 버전). 구현은 #120, #122, #130(#130이 백엔드 B·C의 컨트롤러 6개에 어노테이션을 더함). 테이블 표·에러 코드 표·API 계약 변화 없음 | 백엔드(①은 AI 안을 개발자가 확인, ②는 개발자 결정). 정리 작업의 담당은 정하지 않음 | `prod` 프로필로 뜬 서버에서는 API 문서 화면(Swagger)이 열리지 않음. 명세는 Notion 문서를 봄 / 사진 정리 작업은 스위치를 켜기 전에는 아무것도 지우지 않음. 켠 뒤에는 v0.27에 알린 대로, 올린 지 하루가 지나도록 이벤트에 쓰지 않은 사진이 지워져 그 photoKey가 거절될 수 있음 |
 | v0.43 | IP 단위 요청 제한을 없앰. ① 관리 코드 틀린 입력의 횟수 제한(API-10·14, OPEN-05. v0.15의 결정을 뒤집음) ② 사진 올리기의 요청 수 제한(API-19. v0.38의 ①② 뒤집음). 회원별 AI 체크리스트 생성 한도(API-02·22)는 그대로 | 웹 요청은 Vercel rewrites를 거쳐 IP가 Vercel 서버 IP로 보이므로 IP 단위 제한이 여러 사용자를 한 키로 묶음. 관리 코드는 누군가 틀린 횟수로 같은 IP의 다른 라이트 호스트가 맞는 코드로도 막혔고, 사진 올리기는 같은 IP의 사용자가 한 한도를 나눠 씀. 제한을 없애고 배포한 뒤 문제가 생기면 다시 보기로 함 | API-10·14·19의 에러 칸(TOO_MANY_ATTEMPTS를 뺌), OPEN-05·23, E1, 19절. 구현 PR #152. DB 변경 없음. 에러 코드 표는 #152가 고침 | 백엔드(결정, 2026-12-21) | 관리 코드 경로와 사진 올리기는 이제 429를 주지 않음. AI 체크리스트 생성의 429는 그대로 |
+| v0.44 | 정산 리마인드의 스키마 변경(V2)을 문서에 맞춤. reminders.type 추가, 유니크를 event_id에서 (event_id, type)으로 바꿈, dispatch_result와 failure_code의 CHECK 값에 EVENT_EXPIRED 추가 | #163이 V2를 더할 때 테이블 표를 고치지 않아 `SchemaTest`가 실패함. 코드대로 적음 | C2 테이블 표, C3 관계 표, C4, ERD, 17절. 구현 PR #163. 기능과 API는 `docs/settlement-reminder-api.md` | 백엔드(#163의 코드) | 이 문서 수정으로 바뀌는 API는 없음. 정산 리마인드의 API는 `docs/settlement-reminder-api.md`를 봄 |
 
 ## 17 다음 대화 인계 메모
 
@@ -662,6 +665,7 @@ PR의 AI 사용 표시 형식: <예: AI 사용 있음·없음 / AI가 만든 부
 - v0.41: FE의 참석현황 목록 식별자 요청에 따라 API-08·10 공통 응답에 rsvpId(number)를 추가하기로 개발자가 정함. 기존 rsvps.id 그대로 반환하며 DB·Flyway 변경 없음. 구현 PR #124(2987ef5), 구현 브랜치에서 spotlessApply build 및 전체 726개 테스트 통과. 두 API JSON 직렬화와 실제 DB ID 매핑·동명이인·이메일 미입력·기존 정렬을 검증. 응답 수정 기능은 추가하지 않음. 프론트엔드에 rsvps[].rsvpId 필드 추가를 전달하며, 다른 합의·미정 항목의 상태는 유지. 다음 문서 버전은 v0.42
 - v0.42: 새로 정한 API 계약은 없음. ① 쓰이지 않은 사진 정리 작업(#120, 2026-12-10 병합)을 05절 표 아래의 「API가 아닌 서버 작업」과 07절 환경 변수 표에 적음. 구현한 대화의 AI가 낸 안 다섯(S3 목록을 DB와 대조, 매일 04:00, 스위치 이름, 500개 상한과 건너뛰기, `image` 패키지)은 개발자가 2026-12-10에 「다 맞아」로 확인함. 스위치는 기본이 꺼짐이고 운영 서버에서 켰는지는 확인하지 않음. 켜려면 서버 계정에 `s3:ListBucket`이 더 필요하고 실제 S3로는 돌려 보지 않음(#120의 본문). 담당(B2)은 그대로 미정 ② API 문서(Swagger. #122, 2026-12-10 병합): 개발자가 2026-12-09에 정한 둘(문서 화면은 `local` 프로필에서만 켬, 설명은 백엔드 A 담당 API 10개에만 붙임)을 B1에 적음. 설명의 범위는 2026-12-11에 개발자가 바꿈 — 백엔드 B·C 담당 API 15개에도 붙이고 팀원의 컨트롤러에 직접 적음(#130, 2026-12-11 병합. 컨트롤러 6개에 어노테이션이 더해진 것을 백엔드 B·C에게 알렸는지는 확인하지 않음). 프로필을 지정하지 않으면 `local`이 기본이라 문서가 열리므로 운영 서버가 `prod`로 뜨는지 확인이 필요함(확인하지 않음) ③ v0.40이 미룬 「구현은 없음」 문구를 구현 번호로 고침(API-01·05·10·12·16·20, OPEN-23, 19절의 API-06 줄). API-02·22의 예전 버전 문구와 버전별 인계 메모·변경 이력은 그때의 기록이라 그대로 둠. 07절 환경 변수 표에는 이 버전이 더한 스위치만 더했고, 다른 예약 작업의 스위치(백엔드 B)는 표에 없음 — 고치지 않음. 프론트엔드용 Notion 명세는 2026-12-09에 프로필 사진 #109가 병합된 뒤 `profileImageUrl`의 「구현 전」 두 곳을 지워 「구현 전」이 남아 있지 않음(v0.40 메모의 「프로필 사진만 구현 전으로 둠」은 그때의 상태). 2026-12-11에 v0.41의 rsvpId를 두 참석현황 구역(API-08·10)에 넣고 제목을 v0.42로 맞춤(v0.42는 API 계약을 바꾸지 않아 그 밖에 옮긴 것은 없음). 프론트엔드에 알릴 것은 16절 v0.42 행. 다음 문서 버전은 v0.43
 - v0.43: 개발자가 2026-12-21에 IP 단위 요청 제한을 모두 없앰(관리 코드 틀린 입력, 사진 올리기). 구현은 #152. 그 앞의 #148이 키를 `CF-Connecting-IP`로 바꾸고 한도를 관리 코드 10분 30번, 사진 올리기 10분 100번으로 늘렸으나, Vercel 경유 요청은 여전히 Vercel 서버 IP로 묶여 문서에 적기 전에 없앰. 그래서 「서버가 방문자의 IP를 읽는 방법」(API-19)은 지금 쓸 곳이 없음. 다시 제한을 걸게 되면 프론트엔드가 Vercel 경유를 증명하는 비밀 헤더를 붙이고 서버가 그때만 `X-Real-IP`를 믿는 방식이 필요함(#148의 본문). 회원별 AI 체크리스트 생성 한도(10분에 10번)와 TOO_MANY_ATTEMPTS는 그대로
+- v0.44: #163의 V2에 맞춰 테이블 표, 관계 표, C4, ERD를 고침. 정산 리마인드의 기능과 API는 `docs/settlement-reminder-api.md`에 있고 05절 명세 표에는 아직 옮기지 않음. 다음 문서 버전은 v0.45
 
 ## 18 항목 상태표
 
