@@ -41,7 +41,36 @@ public record EventCreateRequest(
         @Size(max = 50, message = "체크리스트는 50개까지 담을 수 있습니다")
         List<@NotNull(message = "체크리스트 항목이 비어 있습니다") @Valid EventChecklistItemRequest> checklistItems,
 
-        @Valid ReminderWriteRequest reminder) {
+        @Valid ReminderWriteRequest reminder,
+
+        @Valid ReminderWriteRequest settlementReminder) {
+
+    public EventCreateRequest(
+            EventType eventType,
+            String customEventType,
+            String title,
+            OffsetDateTime eventAt,
+            String place,
+            LocalDate rsvpDeadline,
+            BigDecimal fee,
+            String settlementInfo,
+            String photoKey,
+            List<EventChecklistItemRequest> checklistItems,
+            ReminderWriteRequest reminder) {
+        this(
+                eventType,
+                customEventType,
+                title,
+                eventAt,
+                place,
+                rsvpDeadline,
+                fee,
+                settlementInfo,
+                photoKey,
+                checklistItems,
+                reminder,
+                null);
+    }
 
     public EventCreateRequest {
         customEventType = eventType == EventType.CUSTOM ? Texts.clean(customEventType) : null;

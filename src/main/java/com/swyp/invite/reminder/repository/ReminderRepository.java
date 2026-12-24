@@ -1,6 +1,7 @@
 package com.swyp.invite.reminder.repository;
 
 import com.swyp.invite.reminder.entity.Reminder;
+import com.swyp.invite.reminder.entity.ReminderType;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,7 +12,15 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ReminderRepository extends JpaRepository<Reminder, Long> {
-    Optional<Reminder> findByEventId(Long eventId);
+    default Optional<Reminder> findByEventId(Long eventId) {
+        return findByEventIdAndType(eventId, ReminderType.EVENT);
+    }
+
+    Optional<Reminder> findByEventIdAndType(Long eventId, ReminderType type);
+
+    List<Reminder> findAllByEventId(Long eventId);
+
+    List<Reminder> findByEventIdInAndType(List<Long> eventIds, ReminderType type);
 
     @Query("select r.event.id from Reminder r where r.id = :id")
     Optional<Long> findEventId(Long id);

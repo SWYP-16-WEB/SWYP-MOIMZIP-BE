@@ -9,9 +9,14 @@ import com.swyp.invite.event.entity.Event;
 import com.swyp.invite.event.repository.EventRepository;
 import com.swyp.invite.global.error.ApiException;
 import com.swyp.invite.global.error.ErrorCode;
+import com.swyp.invite.reminder.dto.ReminderSummaryStatus;
+import com.swyp.invite.reminder.entity.ReminderType;
+import com.swyp.invite.reminder.repository.ReminderRepository;
 import com.swyp.invite.rsvp.entity.Attendance;
 import com.swyp.invite.rsvp.repository.RsvpRepository;
 import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
@@ -25,6 +30,7 @@ public class MyEventService {
     private final EventRepository eventRepository;
     private final RsvpRepository rsvpRepository;
     private final EventTimePolicy timePolicy;
+    private final ReminderRepository reminders;
 
     public MyEventsResponse getEvents(Long userId, MyEventsRequest request) {
         LocalDateTime now = timePolicy.now();
@@ -35,10 +41,21 @@ public class MyEventService {
                 request.status() == null ? null : request.status().name(),
                 request.status() == EventStatus.IN_PROGRESS,
                 PageRequest.of(request.page(), request.size()));
+        Map<Long, ReminderSummaryStatus> settlementStatuses = events.isEmpty()
+                ? Map.of()
+                : reminders
+                        .findByEventIdInAndType(
+                                events.stream().map(Event::getId).toList(), ReminderType.SETTLEMENT)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                reminder -> reminder.getEvent().getId(),
+                                reminder -> ReminderSummaryStatus.from(reminder.getStatus())));
         return new MyEventsResponse(
                 events.stream()
                         .map(event -> MyEventResponse.from(
-                                event, timePolicy.evaluate(event, now).eventStatus()))
+                                event,
+                                timePolicy.evaluate(event, now).eventStatus(),
+                                settlementStatuses.getOrDefault(event.getId(), ReminderSummaryStatus.NONE)))
                         .toList(),
                 events.hasNext());
     }
@@ -55,6 +72,11 @@ public class MyEventService {
         Long attendingCount = status.eventStatus() == EventStatus.DONE
                 ? rsvpRepository.countByEventIdAndAttendance(eventId, Attendance.ATTENDING)
                 : null;
-        return MyEventDetailResponse.from(event, status.eventStatus(), status.expired(), attendingCount);
+        ReminderSummaryStatus settlementStatus = reminders
+                .findByEventIdAndType(eventId, ReminderType.SETTLEMENT)
+                .map(reminder -> ReminderSummaryStatus.from(reminder.getStatus()))
+                .orElse(ReminderSummaryStatus.NONE);
+        return MyEventDetailResponse.from(
+                event, status.eventStatus(), status.expired(), attendingCount, settlementStatus);
     }
 }

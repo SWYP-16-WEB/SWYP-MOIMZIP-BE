@@ -129,6 +129,68 @@ class EventControllerTest {
         assertThat(request.reminder().title()).isEqualTo("리마인드");
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void 정산예약은_회원과_라이트의_생성요청에_함께_받는다(boolean member) throws Exception {
+        var request = create(body(
+                "fee",
+                "5000",
+                "settlementReminder",
+                reminder("\"2027-01-17T10:00:00+09:00\"", REMIND_TITLE, REMIND_MESSAGE)));
+        if (member) {
+            request.with(loginAs(7L));
+        }
+        mvc.perform(request).andExpect(status().isCreated());
+        ArgumentCaptor<EventCreateRequest> captor = ArgumentCaptor.forClass(EventCreateRequest.class);
+        if (member) {
+            verify(eventService).create(eq(7L), captor.capture());
+        } else {
+            verify(eventService).create(isNull(), captor.capture());
+        }
+        assertThat(captor.getValue().settlementReminder().title()).isEqualTo("모임 일정 리마인드");
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidSettlementBodies")
+    void 생성중_정산예약의_비용과_시간과_본문을_검증한다(String field, String body) throws Exception {
+        mvc.perform(create(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value(field));
+        verifyNoInteractions(eventService);
+    }
+
+    static Stream<Arguments> invalidSettlementBodies() {
+        String valid = "\"2027-01-17T10:00:00+09:00\"";
+        return Stream.of(
+                Arguments.of(
+                        "settlementReminder",
+                        body("settlementReminder", reminder(valid, REMIND_TITLE, REMIND_MESSAGE))),
+                Arguments.of(
+                        "settlementReminder.reminderAt",
+                        body(
+                                "fee",
+                                "5000",
+                                "settlementReminder",
+                                reminder("\"2027-01-16T18:30:00+09:00\"", REMIND_TITLE, REMIND_MESSAGE))),
+                Arguments.of(
+                        "settlementReminder.reminderAt",
+                        body(
+                                "fee",
+                                "5000",
+                                "settlementReminder",
+                                reminder("\"2027-01-18T00:00:00+09:00\"", REMIND_TITLE, REMIND_MESSAGE))),
+                Arguments.of(
+                        "settlementReminder.reminderAt",
+                        body("fee", "5000", "settlementReminder", reminder(null, REMIND_TITLE, REMIND_MESSAGE))),
+                Arguments.of(
+                        "settlementReminder.title",
+                        body("fee", "5000", "settlementReminder", reminder(valid, text(29), REMIND_MESSAGE))),
+                Arguments.of(
+                        "settlementReminder.message",
+                        body("fee", "5000", "settlementReminder", reminder(valid, REMIND_TITLE, text(82)))));
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidBodies")
     void 규칙을_어기면_400이고_걸린_항목_하나를_알려_준다(String rule, String field, String body) throws Exception {
