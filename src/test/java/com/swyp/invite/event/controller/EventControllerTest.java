@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -66,6 +67,16 @@ class EventControllerTest {
     @BeforeEach
     void setUp() {
         given(clock.instant()).willReturn(Instant.parse("2027-01-10T15:30:00Z"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {17, 30})
+    void 장소는_서른_자까지_받아_그대로_전달한다(int length) throws Exception {
+        mvc.perform(create(body("place", text(length))).with(loginAs(7L))).andExpect(status().isCreated());
+
+        ArgumentCaptor<EventCreateRequest> captor = ArgumentCaptor.forClass(EventCreateRequest.class);
+        verify(eventService).create(eq(7L), captor.capture());
+        assertThat(captor.getValue().place()).isEqualTo("가".repeat(length));
     }
 
     @Test
@@ -145,7 +156,7 @@ class EventControllerTest {
                 Arguments.of("제목이 공백뿐", "title", body("title", "\"   \"")),
                 Arguments.of("제목 17자", "title", body("title", text(17))),
                 Arguments.of("장소 없음", "place", body("place", null)),
-                Arguments.of("장소 17자", "place", body("place", text(17))),
+                Arguments.of("장소 31자", "place", body("place", text(31))),
                 Arguments.of("일시 없음", "eventAt", body("eventAt", null)),
                 Arguments.of("일시가 지금과 같음", "eventAt", body("eventAt", "\"2027-01-11T00:30:00+09:00\"")),
                 Arguments.of("마감일이 어제", "rsvpDeadline", body("rsvpDeadline", "\"2027-01-10\"")),
@@ -242,7 +253,7 @@ class EventControllerTest {
                 "eventType", "\"CUSTOM\"",
                 "customEventType", text(30),
                 "title", text(16),
-                "place", text(16),
+                "place", text(30),
                 "rsvpDeadline", "\"2027-01-11\"",
                 "fee", "9999999",
                 "settlementInfo", text(40),

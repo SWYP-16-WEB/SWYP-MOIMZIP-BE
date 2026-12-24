@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -56,6 +57,17 @@ class EventUpdateControllerTest {
 
     @MockitoBean
     private Clock clock;
+
+    @ParameterizedTest
+    @ValueSource(ints = {17, 30})
+    void 수정할_장소는_서른_자까지_받아_그대로_전달한다(int length) throws Exception {
+        String place = "가".repeat(length);
+        mvc.perform(update(BODY.replace("새 장소", place)).with(loginAs(7L))).andExpect(status().isOk());
+
+        ArgumentCaptor<EventUpdateRequest> captor = ArgumentCaptor.forClass(EventUpdateRequest.class);
+        verify(eventService).update(eq(15L), eq(7L), captor.capture());
+        assertThat(captor.getValue().place()).isEqualTo(place);
+    }
 
     @Test
     void 로그인한_회원의_수정을_서비스에_넘기고_바뀐_이벤트를_200으로_준다() throws Exception {
@@ -103,6 +115,7 @@ class EventUpdateControllerTest {
                 Arguments.of(
                         "제목 17자", "title", "{\"title\":\"" + "가".repeat(17) + "\"," + base + ",\"place\":\"우리 집\"}"),
                 Arguments.of("장소 없음", "place", "{\"title\":\"생일 파티\"," + base + "}"),
+                Arguments.of("장소 31자", "place", BODY.replace("새 장소", "가".repeat(31))),
                 Arguments.of("일시 없음", "eventAt", "{\"title\":\"생일 파티\",\"place\":\"우리 집\"}"),
                 Arguments.of("참가비 0원", "fee", "{\"title\":\"생일 파티\"," + base + ",\"place\":\"우리 집\",\"fee\":0}"),
                 Arguments.of("참가비 소수", "fee", "{\"title\":\"생일 파티\"," + base + ",\"place\":\"우리 집\",\"fee\":1.5}"),

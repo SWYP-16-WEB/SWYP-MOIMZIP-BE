@@ -9,7 +9,8 @@ final class FrontendOrigins {
 
     private static final Map<String, String> ALLOWED_ORIGINS = Map.of(
             "localhost:3000", "http://localhost:3000",
-            "www.moimzip.kr", "https://www.moimzip.kr");
+            "www.moimzip.kr", "https://www.moimzip.kr",
+            "test.moimzip.kr", "https://test.moimzip.kr");
 
     private FrontendOrigins() {}
 

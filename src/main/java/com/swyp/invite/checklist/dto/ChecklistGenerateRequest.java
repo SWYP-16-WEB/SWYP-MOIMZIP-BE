@@ -15,7 +15,7 @@ public record ChecklistGenerateRequest(
         String title,
 
         OffsetDateTime eventAt,
-        @Size(max = 16, message = "장소는 16자 이하로 입력해 주세요") String place) {
+        @Size(max = 30, message = "장소는 30자 이하로 입력해 주세요") String place) {
 
     public ChecklistGenerateRequest {
         customEventType = eventType == EventType.CUSTOM ? Texts.clean(customEventType) : null;
