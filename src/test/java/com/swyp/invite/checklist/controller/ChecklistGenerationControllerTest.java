@@ -4,6 +4,7 @@ import static com.swyp.invite.global.security.LoginTestSupport.loginAs;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -51,6 +53,18 @@ class ChecklistGenerationControllerTest {
 
     @MockitoBean
     private EventChecklistGenerationService eventService;
+
+    @ParameterizedTest
+    @ValueSource(ints = {17, 30})
+    void AI_요청의_장소도_서른_자까지_받는다(int length) throws Exception {
+        String place = "가".repeat(length);
+        ChecklistGenerateRequest request = new ChecklistGenerateRequest(EventType.BIRTHDAY, null, "생일 파티", null, place);
+        given(service.generate(7L, request)).willReturn(ChecklistGenerateResponse.of(List.of("케이크")));
+
+        mvc.perform(generate("{\"eventType\":\"BIRTHDAY\",\"title\":\"생일 파티\",\"place\":\"" + place + "\"}"))
+                .andExpect(status().isOk());
+        verify(service).generate(7L, request);
+    }
 
     @Test
     void 로그인한_회원의_요청을_다듬어_넘기고_항목을_content로_준다() throws Exception {
@@ -85,7 +99,7 @@ class ChecklistGenerationControllerTest {
                 Arguments.of("title", "{\"eventType\":\"BIRTHDAY\",\"title\":\"" + "가".repeat(17) + "\"}"),
                 Arguments.of(
                         "place",
-                        "{\"eventType\":\"BIRTHDAY\",\"title\":\"생일 파티\",\"place\":\"" + "가".repeat(17) + "\"}"),
+                        "{\"eventType\":\"BIRTHDAY\",\"title\":\"생일 파티\",\"place\":\"" + "가".repeat(31) + "\"}"),
                 Arguments.of(
                         "customEventType",
                         "{\"eventType\":\"CUSTOM\",\"customEventType\":\"" + "가".repeat(31) + "\",\"title\":\"모여라\"}"));
