@@ -177,23 +177,24 @@ class OpenApiDocsTest {
                 Arguments.of(
                         "get",
                         "/api/v1/host/reminder",
-                        List.of("200", "204", "401", "409"),
-                        List.of("HOST_CODE_INVALID", "REMINDER_CLOSED")),
+                        List.of("200", "204", "401", "409", "429"),
+                        List.of("HOST_CODE_INVALID", "REMINDER_CLOSED", "TOO_MANY_ATTEMPTS")),
                 Arguments.of(
                         "put",
                         "/api/v1/host/reminder",
-                        List.of("200", "400", "401", "409"),
+                        List.of("200", "400", "401", "409", "429"),
                         List.of(
                                 "VALIDATION_FAILED",
                                 "HOST_CODE_INVALID",
                                 "REMINDER_CLOSED",
                                 "REMINDER_ALREADY_SENT",
-                                "REMINDER_DISPATCH_STARTED")),
+                                "REMINDER_DISPATCH_STARTED",
+                                "TOO_MANY_ATTEMPTS")),
                 Arguments.of(
                         "post",
                         "/api/v1/images",
-                        List.of("201", "400", "413", "415"),
-                        List.of("VALIDATION_FAILED", "FILE_TOO_LARGE", "UNSUPPORTED_FILE_TYPE")),
+                        List.of("201", "400", "413", "415", "429"),
+                        List.of("VALIDATION_FAILED", "FILE_TOO_LARGE", "UNSUPPORTED_FILE_TYPE", "TOO_MANY_ATTEMPTS")),
                 Arguments.of(
                         "post",
                         "/api/v1/events",
@@ -221,8 +222,8 @@ class OpenApiDocsTest {
                 Arguments.of(
                         "get",
                         "/api/v1/host/rsvps",
-                        List.of("200", "401", "410"),
-                        List.of("HOST_CODE_INVALID", "EVENT_EXPIRED")),
+                        List.of("200", "401", "410", "429"),
+                        List.of("HOST_CODE_INVALID", "EVENT_EXPIRED", "TOO_MANY_ATTEMPTS")),
                 Arguments.of(
                         "post",
                         "/api/v1/checklist/generate",
