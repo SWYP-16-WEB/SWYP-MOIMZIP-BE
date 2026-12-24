@@ -15,6 +15,7 @@ import com.swyp.invite.event.entity.Event;
 import com.swyp.invite.event.entity.EventType;
 import com.swyp.invite.event.repository.EventRepository;
 import com.swyp.invite.event.service.EventTimePolicy;
+import com.swyp.invite.global.security.HostCodeAttemptLimiter;
 import com.swyp.invite.global.security.HostCodeVerifier;
 import com.swyp.invite.global.security.SecurityConfig;
 import com.swyp.invite.reminder.entity.Reminder;
@@ -22,6 +23,7 @@ import com.swyp.invite.reminder.entity.ReminderStatus;
 import com.swyp.invite.reminder.repository.ReminderRepository;
 import com.swyp.invite.reminder.service.ReminderService;
 import com.swyp.invite.user.entity.User;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -61,11 +63,16 @@ class ReminderControllerTest {
     @MockitoBean
     private Clock clock;
 
+    @MockitoBean
+    private HostCodeAttemptLimiter hostCodeAttempts;
+
     private Event member;
     private Event light;
 
     @BeforeEach
     void setUp() {
+        given(hostCodeAttempts.attempt(any(HttpServletRequest.class), any()))
+                .willAnswer(invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get());
         User host = new User("reminder-host", "모임장");
         ReflectionTestUtils.setField(host, "id", 7L);
         member = event().hostUser(host).build();
