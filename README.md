@@ -89,11 +89,17 @@ PII_ENCRYPTION_KEY=
 KAKAO_CLIENT_ID=
 KAKAO_CLIENT_SECRET=
 FRONTEND_URL=
+PROXY_SECRET=
 ```
 
 `PII_ENCRYPTION_KEY`는 32바이트를 Base64로 적은 값이다. 없으면 서버가 뜨지 않는다. 로컬에서 쓰던 값을 운영에 쓰지 않는다.
 
 `FRONTEND_URL`은 사용자가 브라우저에서 보는 프론트엔드 주소다(끝에 `/`를 붙이지 않는다). 카카오가 돌아올 주소와 로그인 뒤 이동할 화면의 주소를 이 값으로 만든다.
+
+`PROXY_SECRET`
+
+- 프론트엔드(Vercel)와 같은 값을 넣음. 비우면 IP 단위 요청 제한이 꺼짐
+- 운영에 켜는 순서는 `docs/backend.md` 07절의 「IP 단위 요청 제한」을 따름
 
 `S3_ENDPOINT`는 AWS S3 대신 S3 호환 저장소(MinIO 등)를 쓸 때만 넣는다(예: `https://test-s3.moimzip.kr`). dev 서버 전용이고 운영은 비워 둔다. 값이 있으면 사진 업로드·확인·삭제가 모두 이 주소로 경로 방식(`{S3_ENDPOINT}/{버킷}/{키}`) 접속하고, 사진 주소도 이 모양으로 만든다. 접속 키는 AWS SDK 기본 자격 증명 체인을 그대로 쓰므로 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`에 그 저장소의 키를 넣는다.
 
