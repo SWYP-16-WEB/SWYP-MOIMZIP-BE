@@ -55,6 +55,11 @@ class OpenApiDocsTest {
                 .containsKeys("code", "message", "errors");
     }
 
+    @Test
+    void 서버_주소는_상대_주소_하나만_싣는다() {
+        assertThat(docs.<List<String>>read("$.servers[*].url")).containsExactly("/");
+    }
+
     @ParameterizedTest
     @MethodSource("operations")
     void 모든_API는_요약과_성공_코드와_에러_코드를_싣는다(String method, String path, List<String> statuses, List<String> errorCodes) {
