@@ -15,6 +15,7 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.servers.Server;
 import java.util.Arrays;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -48,6 +49,7 @@ class OpenApiConfig {
                                 .version("v1")
                                 .description(
                                         "실패한 요청은 code, message, errors를 담은 본문으로 답함. 화면은 code를 보고 문구를 정하고, 입력 오류는 errors에서 걸린 항목을 봄"))
+                .addServersItem(new Server().url("/"))
                 .components(components);
     }
 
