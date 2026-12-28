@@ -6,6 +6,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sesv2.SesV2Client;
 import software.amazon.awssdk.services.sesv2.SesV2ClientBuilder;
@@ -25,10 +27,15 @@ class SesMailConfig {
     }
 
     static SesV2ClientBuilder clientBuilder(SesMailProperties properties) {
-        return SesV2Client.builder()
+        SesV2ClientBuilder builder = SesV2Client.builder()
                 .region(Region.of(properties.region()))
                 .overrideConfiguration(config -> config.apiCallTimeout(Duration.ofSeconds(10))
                         .apiCallAttemptTimeout(Duration.ofSeconds(5))
                         .retryStrategy(retry -> retry.maxAttempts(1)));
+        if (properties.hasCredentials()) {
+            builder.credentialsProvider(StaticCredentialsProvider.create(
+                    AwsBasicCredentials.create(properties.accessKeyId(), properties.secretAccessKey())));
+        }
+        return builder;
     }
 }

@@ -113,11 +113,16 @@ PROXY_SECRET=
 SES_ENABLED=true
 SES_REGION=ap-northeast-2
 SES_FROM_EMAIL=no-reply@example.com
+SES_ACCESS_KEY_ID=
+SES_SECRET_ACCESS_KEY=
 ```
 
 - 사용할 리전의 SES에서 인증한 발신 주소 또는 도메인을 사용한다. `SES_REGION`을 생략하면 `AWS_REGION`, 둘 다 없으면 `ap-northeast-2`를 사용한다.
 - 활성화 시 발신 주소·리전이 없거나 발신 주소 형식이 잘못되면 시작에 실패한다.
-- AWS SDK 기본 자격 증명 체인을 사용한다. 운영에서는 `ses:SendEmail` 권한이 있는 EC2 IAM 역할을 사용하고, 키를 코드에 넣지 않는다.
+- `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`는 SES만 다른 AWS 키를 쓸 때 넣음. S3 호환 저장소를 쓰면 `AWS_ACCESS_KEY_ID`에 저장소 키가 들어가므로 SES 키를 따로 넣어야 함. 키를 코드에 넣지 않음
+  - 둘 다 있으면 SES만 이 키를 씀. S3는 그대로임
+  - 둘 다 비면 AWS SDK 기본 자격 증명 체인을 씀. 운영은 비워 두고 `ses:SendEmail` 권한이 있는 EC2 IAM 역할을 씀
+  - SES를 켠 상태에서 하나만 있으면 시작에 실패함
 - SES 샌드박스에서는 인증된 수신 주소 또는 SES 메일박스 시뮬레이터만 사용 가능하다. 일반 참석자에게 보내려면 해당 리전의 운영 액세스 승인이 필요하다.
 - 성공 시 반환하는 `messageId`는 SES 접수 결과다. 수신함 도착을 보장하지 않는다.
 - SDK 자동 재시도는 끄고, 전체 호출은 10초·단일 시도는 5초로 제한한다. 오류는 호출자에게 전달한다. 타임아웃은 SES 접수 여부가 불명확할 수 있어 후속 재시도 시 중복 발송 가능성을 고려해야 한다.
