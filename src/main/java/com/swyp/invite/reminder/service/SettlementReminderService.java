@@ -68,7 +68,7 @@ public class SettlementReminderService {
         if (existing.isPresent() && existing.get().getDispatchStartedAt() != null) {
             throw new ApiException(ErrorCode.REMINDER_DISPATCH_STARTED);
         }
-        if (event.getFee() == null && event.getSettlementInfo() == null) {
+        if (existing.isEmpty() && event.getFee() == null && event.getSettlementInfo() == null) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "settlementReminder", "참가비 또는 정산정보를 입력해 주세요");
         }
         LocalDateTime at =

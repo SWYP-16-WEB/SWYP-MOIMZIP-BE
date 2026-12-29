@@ -44,7 +44,8 @@ public class SettlementReminderController {
 
     @Operation(
             summary = "정산 리마인드 설정",
-            description = "회원 호스트 전용. 참가비 또는 정산정보 필수. 행사 시작 후 당일 또는 다음 날이며 지금보다 미래, +48시간 미만")
+            description =
+                    "회원 호스트 전용. 신규 예약은 참가비 또는 정산정보 필수. 기존 미발송 예약은 둘 다 없어도 수정 가능. 행사 시작 후 당일 또는 다음 날이며 지금보다 미래, +48시간 미만")
     @ApiErrors({
         ErrorCode.VALIDATION_FAILED,
         ErrorCode.UNAUTHENTICATED,

@@ -159,7 +159,7 @@ class SettlementReminderServiceTest extends EntityTestSupport {
     }
 
     @Test
-    void 참가비나_정산정보가_모두_없으면_거절한다() {
+    void 신규_예약은_참가비와_정산정보가_모두_없으면_거절한다() {
         Event empty =
                 persist(memberEvent(host, "no-financial").eventAt(EVENT_AT).build());
         expect(
@@ -171,6 +171,48 @@ class SettlementReminderServiceTest extends EntityTestSupport {
                 .build());
         assertThat(service.put(infoOnly.getId(), host.getId(), request(EVENT_AT.plusHours(1))))
                 .isNotNull();
+    }
+
+    @Test
+    void 참가비와_정산정보를_삭제해도_기존_정산예약을_수정할_수_있다() {
+        Event financial = persist(memberEvent(host, "financial-settlement")
+                .eventAt(EVENT_AT)
+                .fee(5000)
+                .settlementInfo("정산 안내")
+                .build());
+        Long eventId = financial.getId();
+        service.put(eventId, host.getId(), request(EVENT_AT.plusHours(1)));
+        Long reminderId = reminders
+                .findByEventIdAndType(eventId, ReminderType.SETTLEMENT)
+                .orElseThrow()
+                .getId();
+        var updated = events.update(
+                eventId,
+                host.getId(),
+                new EventUpdateRequest(
+                        "변경", EVENT_AT.atZone(TimeConfig.KST).toOffsetDateTime(), "우리 집", null, null, null, null));
+        assertThat(updated.fee()).isNull();
+        assertThat(updated.settlementInfo()).isNull();
+        assertThat(updated.settlementReminderStatus()).isEqualTo(ReminderSummaryStatus.PENDING);
+        em.flush();
+        em.clear();
+
+        now(EVENT_AT.plusMinutes(30));
+        var changed = service.put(
+                eventId,
+                host.getId(),
+                new ReminderWriteRequest(
+                        EVENT_AT.plusHours(2).atZone(TimeConfig.KST).toOffsetDateTime(), "변경된 제목", "변경된 본문"));
+        em.flush();
+        em.clear();
+        assertThat(service.get(eventId, host.getId())).contains(changed);
+        assertThat(changed.title()).isEqualTo("변경된 제목");
+        assertThat(changed.message()).isEqualTo("변경된 본문");
+        assertThat(changed.reminderAt())
+                .isEqualTo(EVENT_AT.plusHours(2).atZone(TimeConfig.KST).toOffsetDateTime());
+        assertThat(reminders.findAllByEventId(eventId))
+                .singleElement()
+                .satisfies(reminder -> assertThat(reminder.getId()).isEqualTo(reminderId));
     }
 
     @Test
