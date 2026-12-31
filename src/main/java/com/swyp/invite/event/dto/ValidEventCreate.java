@@ -2,6 +2,7 @@ package com.swyp.invite.event.dto;
 
 import com.swyp.invite.event.entity.EventType;
 import com.swyp.invite.global.TimeConfig;
+import com.swyp.invite.reminder.service.SettlementReminderPolicy;
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
@@ -68,6 +69,27 @@ public @interface ValidEventCreate {
                         .addPropertyNode("reminderAt")
                         .addConstraintViolation();
                 valid = false;
+            }
+            if (request.settlementReminder() != null) {
+                if (request.fee() == null && request.settlementInfo() == null) {
+                    context.buildConstraintViolationWithTemplate("참가비 또는 정산정보를 입력해 주세요")
+                            .addPropertyNode("settlementReminder")
+                            .addConstraintViolation();
+                    valid = false;
+                }
+                OffsetDateTime at = request.settlementReminder().reminderAt();
+                if (eventAt != null
+                        && at != null
+                        && !SettlementReminderPolicy.accepts(
+                                eventAt.atZoneSameInstant(TimeConfig.KST).toLocalDateTime(),
+                                at.atZoneSameInstant(TimeConfig.KST).toLocalDateTime(),
+                                java.time.LocalDateTime.ofInstant(now, TimeConfig.KST))) {
+                    context.buildConstraintViolationWithTemplate("행사 시작 후 당일 또는 다음 날의 미래 시각을 선택해 주세요")
+                            .addPropertyNode("settlementReminder")
+                            .addPropertyNode("reminderAt")
+                            .addConstraintViolation();
+                    valid = false;
+                }
             }
             return valid;
         }

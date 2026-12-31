@@ -96,7 +96,7 @@ assert_old_running
 assert_absent 'docker <stop>' "$FAKE_STATE/calls"
 passed 'download failure leaves current server running'
 
-for mode in run-fail health-fail; do
+for mode in run-fail health-fail server-error wrong-not-found; do
   reset "$mode"
   run_remote
   [[ "$result" != 0 ]]

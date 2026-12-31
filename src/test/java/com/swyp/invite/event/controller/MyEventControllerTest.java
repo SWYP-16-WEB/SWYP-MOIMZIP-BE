@@ -51,7 +51,7 @@ class MyEventControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
                         {"items":[{"eventId":12,"eventType":"BIRTHDAY","customEventType":null,
-                        "title":"생일 파티","eventAt":"2027-01-16T18:30:00+09:00","status":"IN_PROGRESS"}],
+                        "title":"생일 파티","eventAt":"2027-01-16T18:30:00+09:00","status":"IN_PROGRESS","settlementReminderStatus":"NONE"}],
                         "hasNext":true}
                         """, JsonCompareMode.STRICT));
     }
@@ -100,7 +100,7 @@ class MyEventControllerTest {
                         {"eventId":12,"shareCode":"share123","eventType":"BIRTHDAY","customEventType":null,
                         "title":"생일 파티","eventAt":"2027-01-16T18:30:00+09:00","place":"우리 집",
                         "rsvpDeadline":null,"photoUrl":null,"photoKey":null,"fee":null,"settlementInfo":null,
-                        "status":"IN_PROGRESS","edited":false,"attendingCount":null}
+                        "status":"IN_PROGRESS","edited":false,"attendingCount":null,"settlementReminderStatus":"NONE"}
                         """, JsonCompareMode.STRICT));
     }
 

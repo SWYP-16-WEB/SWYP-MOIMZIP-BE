@@ -71,14 +71,16 @@ public class ReminderDelivery {
         sesMessageId = messageId;
         failureCode = null;
         nextAttemptAt = null;
-        rsvp.recordReminderResult(true);
+        if (reminder.getType() == ReminderType.EVENT) {
+            rsvp.recordReminderResult(true);
+        }
     }
 
     public void fail(DeliveryFailureCode code, LocalDateTime retryAt) {
         failureCode = code;
         nextAttemptAt = retryAt;
         status = retryAt == null ? DeliveryStatus.FAILED : DeliveryStatus.PENDING;
-        if (retryAt == null) {
+        if (retryAt == null && reminder.getType() == ReminderType.EVENT) {
             rsvp.recordReminderResult(false);
         }
     }

@@ -20,8 +20,9 @@ healthy() {
   local attempt
   for ((attempt = 1; attempt <= 30; attempt++)); do
     if [[ "$(docker inspect --format '{{.State.Running}}' "$name")" == true ]] \
-      && curl --silent --fail --output /dev/null --connect-timeout 1 --max-time 3 \
-        http://127.0.0.1:8080/v3/api-docs; then
+      && curl --silent --connect-timeout 1 --max-time 3 \
+        http://127.0.0.1:8080/api/v1/invitations/deploy-health-check \
+        | grep -Fq '"code":"INVITATION_NOT_FOUND"'; then
       return 0
     fi
     sleep 3

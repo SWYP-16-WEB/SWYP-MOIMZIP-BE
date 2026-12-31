@@ -55,6 +55,11 @@ class OpenApiDocsTest {
                 .containsKeys("code", "message", "errors");
     }
 
+    @Test
+    void 서버_주소는_상대_주소_하나만_싣는다() {
+        assertThat(docs.<List<String>>read("$.servers[*].url")).containsExactly("/");
+    }
+
     @ParameterizedTest
     @MethodSource("operations")
     void 모든_API는_요약과_성공_코드와_에러_코드를_싣는다(String method, String path, List<String> statuses, List<String> errorCodes) {
@@ -177,23 +182,24 @@ class OpenApiDocsTest {
                 Arguments.of(
                         "get",
                         "/api/v1/host/reminder",
-                        List.of("200", "204", "401", "409"),
-                        List.of("HOST_CODE_INVALID", "REMINDER_CLOSED")),
+                        List.of("200", "204", "401", "409", "429"),
+                        List.of("HOST_CODE_INVALID", "REMINDER_CLOSED", "TOO_MANY_ATTEMPTS")),
                 Arguments.of(
                         "put",
                         "/api/v1/host/reminder",
-                        List.of("200", "400", "401", "409"),
+                        List.of("200", "400", "401", "409", "429"),
                         List.of(
                                 "VALIDATION_FAILED",
                                 "HOST_CODE_INVALID",
                                 "REMINDER_CLOSED",
                                 "REMINDER_ALREADY_SENT",
-                                "REMINDER_DISPATCH_STARTED")),
+                                "REMINDER_DISPATCH_STARTED",
+                                "TOO_MANY_ATTEMPTS")),
                 Arguments.of(
                         "post",
                         "/api/v1/images",
-                        List.of("201", "400", "413", "415"),
-                        List.of("VALIDATION_FAILED", "FILE_TOO_LARGE", "UNSUPPORTED_FILE_TYPE")),
+                        List.of("201", "400", "413", "415", "429"),
+                        List.of("VALIDATION_FAILED", "FILE_TOO_LARGE", "UNSUPPORTED_FILE_TYPE", "TOO_MANY_ATTEMPTS")),
                 Arguments.of(
                         "post",
                         "/api/v1/events",
@@ -221,8 +227,8 @@ class OpenApiDocsTest {
                 Arguments.of(
                         "get",
                         "/api/v1/host/rsvps",
-                        List.of("200", "401", "410"),
-                        List.of("HOST_CODE_INVALID", "EVENT_EXPIRED")),
+                        List.of("200", "401", "410", "429"),
+                        List.of("HOST_CODE_INVALID", "EVENT_EXPIRED", "TOO_MANY_ATTEMPTS")),
                 Arguments.of(
                         "post",
                         "/api/v1/checklist/generate",

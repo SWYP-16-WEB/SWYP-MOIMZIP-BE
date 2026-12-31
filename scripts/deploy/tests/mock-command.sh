@@ -52,8 +52,12 @@ case "$command" in
       case "$mode" in
         owner-changed) echo other-deployment > "$current/revision"; exit 1 ;;
         health-fail|remove-fail|restore-name-fail|restore-start-fail) exit 1 ;;
+        server-error) echo '{"status":500,"error":"Internal Server Error"}'; exit 0 ;;
+        wrong-not-found) echo '{"status":404,"error":"Not Found"}'; exit 0 ;;
       esac
     fi
+    [[ "${!#}" == http://127.0.0.1:8080/api/v1/invitations/* ]] || exit 1
+    echo '{"code":"INVITATION_NOT_FOUND","message":"not found","errors":[]}'
     ;;
   docker)
     action=$1

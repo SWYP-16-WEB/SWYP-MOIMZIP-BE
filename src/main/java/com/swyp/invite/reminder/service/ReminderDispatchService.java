@@ -9,6 +9,7 @@ import com.swyp.invite.reminder.entity.Reminder;
 import com.swyp.invite.reminder.entity.ReminderDelivery;
 import com.swyp.invite.reminder.entity.ReminderDispatchResult;
 import com.swyp.invite.reminder.entity.ReminderStatus;
+import com.swyp.invite.reminder.entity.ReminderType;
 import com.swyp.invite.reminder.repository.ReminderDeliveryRepository;
 import com.swyp.invite.reminder.repository.ReminderRepository;
 import com.swyp.invite.rsvp.entity.Rsvp;
@@ -44,9 +45,9 @@ public class ReminderDispatchService {
                 || reminder.getRemindAt().isAfter(now)) {
             return;
         }
-        if (!now.isBefore(locked.get().getEventAt())) {
+        if (!now.isBefore(reminder.getType().deadline(locked.get().getEventAt()))) {
             reminder.startDispatch(now.withNano(0), 0);
-            reminder.finishDispatch(ReminderDispatchResult.EVENT_STARTED);
+            reminder.finishDispatch(reminder.getType().closedResult());
             return;
         }
         List<Rsvp> targets = rsvps.findReminderTargets(locked.get().getId(), reminder.getRemindAt());
@@ -72,8 +73,8 @@ public class ReminderDispatchService {
             return Optional.empty();
         }
         LocalDateTime eventAt = delivery.getReminder().getEvent().getEventAt();
-        if (!now.isBefore(eventAt)) {
-            delivery.fail(DeliveryFailureCode.EVENT_STARTED, null);
+        if (!now.isBefore(delivery.getReminder().getType().deadline(eventAt))) {
+            delivery.fail(delivery.getReminder().getType().closedFailure(), null);
             finishIfDone(delivery.getReminder());
             return Optional.empty();
         }
@@ -84,7 +85,8 @@ public class ReminderDispatchService {
                 delivery.getRsvp().getEmail(),
                 delivery.getReminder().getTitle(),
                 delivery.getReminder().getMessage(),
-                eventAt));
+                eventAt,
+                delivery.getReminder().getType()));
     }
 
     @Transactional
@@ -124,7 +126,10 @@ public class ReminderDispatchService {
         LocalDateTime retryAt = ceilSecond(timePolicy.now().plusMinutes(1));
         boolean retry = delivery.getAttemptCount() < 2
                 && failure != DeliveryFailureCode.EVENT_STARTED
-                && retryAt.isBefore(delivery.getReminder().getEvent().getEventAt());
+                && failure != DeliveryFailureCode.EVENT_EXPIRED
+                && retryAt.isBefore(delivery.getReminder()
+                        .getType()
+                        .deadline(delivery.getReminder().getEvent().getEventAt()));
         delivery.fail(failure, retry ? retryAt : null);
     }
 
@@ -139,7 +144,21 @@ public class ReminderDispatchService {
     }
 
     public record ClaimedDelivery(
-            Long deliveryId, int attemptCount, String recipient, String title, String message, LocalDateTime eventAt) {
+            Long deliveryId,
+            int attemptCount,
+            String recipient,
+            String title,
+            String message,
+            LocalDateTime eventAt,
+            ReminderType type) {
+        public LocalDateTime deadline() {
+            return type.deadline(eventAt);
+        }
+
+        public DeliveryFailureCode closedFailure() {
+            return type.closedFailure();
+        }
+
         @Override
         public String toString() {
             return "ClaimedDelivery[deliveryId=" + deliveryId + ", attemptCount=" + attemptCount + "]";

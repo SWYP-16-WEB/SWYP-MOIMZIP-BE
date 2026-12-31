@@ -16,7 +16,7 @@ public record EventUpdateRequest(
 
         @NotNull(message = "일시를 입력해 주세요") OffsetDateTime eventAt,
 
-        @NotBlank(message = "장소를 입력해 주세요") @Size(max = 16, message = "장소는 16자 이하로 입력해 주세요")
+        @NotBlank(message = "장소를 입력해 주세요") @Size(max = 30, message = "장소는 30자 이하로 입력해 주세요")
         String place,
 
         LocalDate rsvpDeadline,

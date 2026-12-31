@@ -90,7 +90,7 @@ class ReminderTest extends EntityTestSupport {
     }
 
     @Test
-    void 이벤트_하나에_하나만_저장된다() {
+    void 같은_이벤트와_유형은_하나만_저장된다() {
         Event event = persist(lightEvent("share-1").build());
         persist(new Reminder(event, LocalDateTime.of(2026, 12, 24, 10, 0), "모임 일정 리마인드", "내일 만나요"));
 
@@ -99,6 +99,6 @@ class ReminderTest extends EntityTestSupport {
                     em.flush();
                 })
                 .isInstanceOf(PersistenceException.class)
-                .hasStackTraceContaining("uk_reminders_event_id");
+                .hasStackTraceContaining("uk_reminders_event_type");
     }
 }

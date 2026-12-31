@@ -41,6 +41,10 @@ public class Reminder {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     private ReminderStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private ReminderType type;
+
     private String title;
 
     private String message;
@@ -64,7 +68,12 @@ public class Reminder {
     }
 
     public Reminder(Event event, LocalDateTime remindAt, String title, String message) {
+        this(event, ReminderType.EVENT, remindAt, title, message);
+    }
+
+    public Reminder(Event event, ReminderType type, LocalDateTime remindAt, String title, String message) {
         this.event = event;
+        this.type = type;
         this.status = ReminderStatus.PENDING;
         this.remindAt = remindAt;
         this.title = title;

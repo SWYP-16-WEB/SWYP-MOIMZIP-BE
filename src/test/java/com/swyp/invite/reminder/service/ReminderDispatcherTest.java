@@ -17,11 +17,13 @@ import com.swyp.invite.global.TimeConfig;
 import com.swyp.invite.global.error.ApiException;
 import com.swyp.invite.global.error.ErrorCode;
 import com.swyp.invite.reminder.dto.ReminderWriteRequest;
+import com.swyp.invite.reminder.entity.DeliveryFailureCode;
 import com.swyp.invite.reminder.entity.DeliveryStatus;
 import com.swyp.invite.reminder.entity.Reminder;
 import com.swyp.invite.reminder.entity.ReminderDelivery;
 import com.swyp.invite.reminder.entity.ReminderDispatchResult;
 import com.swyp.invite.reminder.entity.ReminderStatus;
+import com.swyp.invite.reminder.entity.ReminderType;
 import com.swyp.invite.reminder.repository.ReminderDeliveryRepository;
 import com.swyp.invite.reminder.repository.ReminderRepository;
 import com.swyp.invite.rsvp.entity.Attendance;
@@ -75,6 +77,9 @@ class ReminderDispatcherTest {
 
     @Autowired
     private ReminderService settings;
+
+    @Autowired
+    private SettlementReminderService settlementSettings;
 
     @Autowired
     private EventTimePolicy timePolicy;
@@ -393,6 +398,140 @@ class ReminderDispatcherTest {
         worker.runOnce();
         verifyNoInteractions(sender);
         assertThat(deliveries.count()).isZero();
+    }
+
+    @Test
+    void 정산은_행사후_참석과_이메일_대상에게만_보내고_기존_참석알림상태를_유지한다() {
+        prepareSettlement();
+        Long first = respond(Attendance.ATTENDING, "first@example.com", DUE.minusSeconds(1));
+        respond(Attendance.ATTENDING, "second@example.com", DUE);
+        respond(Attendance.ATTENDING, null, DUE);
+        respond(Attendance.DECLINED, "declined@example.com", DUE);
+        respond(Attendance.ATTENDING, "late@example.com", DUE.plusSeconds(1));
+        worker.runOnce();
+        worker.runOnce();
+        verify(sender, times(2)).send(anyString(), anyString(), anyString());
+        tx.executeWithoutResult(status -> {
+            assertFinished(ReminderDispatchResult.PROCESSED, 2);
+            assertThat(deliveries.findAll()).allSatisfy(delivery -> {
+                assertThat(delivery.getStatus()).isEqualTo(DeliveryStatus.SENT);
+                assertThat(delivery.getAttemptCount()).isEqualTo(1);
+            });
+            assertThat(rsvps.findById(first).orElseThrow().getReminderStatus())
+                    .isEqualTo(com.swyp.invite.rsvp.entity.ReminderStatus.PENDING);
+        });
+    }
+
+    @Test
+    void 정산_발송실패는_한번_재시도하고_성공을_저장한다() {
+        prepareSettlement();
+        respond(Attendance.ATTENDING, "guest@example.com", DUE);
+        given(sender.send(anyString(), anyString(), anyString()))
+                .willThrow(new IllegalStateException("실패"))
+                .willReturn("settlement-id");
+        worker.runOnce();
+        tx.executeWithoutResult(status -> assertThat(onlyDelivery().getStatus()).isEqualTo(DeliveryStatus.PENDING));
+        now(DUE.plusMinutes(1));
+        worker.runOnce();
+        tx.executeWithoutResult(status -> {
+            assertThat(onlyDelivery().getAttemptCount()).isEqualTo(2);
+            assertThat(onlyDelivery().getSesMessageId()).isEqualTo("settlement-id");
+            assertFinished(ReminderDispatchResult.PROCESSED, 1);
+        });
+    }
+
+    @Test
+    void 정산은_사십팔시간이_되면_대상을_읽거나_메일을_보내지_않는다() {
+        prepareSettlement();
+        respond(Attendance.ATTENDING, "guest@example.com", DUE);
+        now(DUE.minusHours(2).plusHours(48));
+        worker.runOnce();
+        verifyNoInteractions(sender);
+        tx.executeWithoutResult(status -> {
+            assertFinished(ReminderDispatchResult.EVENT_EXPIRED, 0);
+            assertThat(deliveries.count()).isZero();
+        });
+    }
+
+    @Test
+    void 정산은_확정후_사십팔시간이_되어도_실제발송을_차단한다() {
+        prepareSettlement();
+        respond(Attendance.ATTENDING, "guest@example.com", DUE);
+        dispatch.initialize(reminderId);
+        now(DUE.minusHours(2).plusHours(48));
+        worker.runOnce();
+        verifyNoInteractions(sender);
+        tx.executeWithoutResult(status -> {
+            assertThat(onlyDelivery().getStatus()).isEqualTo(DeliveryStatus.FAILED);
+            assertThat(onlyDelivery().getFailureCode()).isEqualTo(DeliveryFailureCode.EVENT_EXPIRED);
+        });
+    }
+
+    @Test
+    void 정산_재시도시각이_사십팔시간과_같으면_재시도하지_않는다() {
+        prepareSettlement();
+        respond(Attendance.ATTENDING, "guest@example.com", DUE);
+        now(DUE.minusHours(2).plusHours(48).minusMinutes(1));
+        given(sender.send(anyString(), anyString(), anyString())).willThrow(new IllegalStateException("실패"));
+        worker.runOnce();
+        tx.executeWithoutResult(status -> {
+            assertThat(onlyDelivery().getStatus()).isEqualTo(DeliveryStatus.FAILED);
+            assertThat(onlyDelivery().getAttemptCount()).isEqualTo(1);
+        });
+    }
+
+    @Test
+    void 정산_실제발송과_수정이_겹치면_409이고_다중작업도_중복발송하지_않는다() throws Exception {
+        prepareSettlement();
+        respond(Attendance.ATTENDING, "guest@example.com", DUE);
+        CountDownLatch sending = new CountDownLatch(1);
+        CountDownLatch finish = new CountDownLatch(1);
+        given(sender.send(anyString(), anyString(), anyString())).willAnswer(invocation -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive())
+                    .isFalse();
+            sending.countDown();
+            if (!finish.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("대기 실패");
+            }
+            return "settlement-id";
+        });
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(worker::runOnce);
+            try {
+                assertThat(sending.await(10, TimeUnit.SECONDS)).isTrue();
+                assertThatThrownBy(() -> settlementSettings.put(
+                                eventId,
+                                userId,
+                                new ReminderWriteRequest(
+                                        DUE.plusMinutes(5)
+                                                .atZone(TimeConfig.KST)
+                                                .toOffsetDateTime(),
+                                        "변경",
+                                        "변경")))
+                        .isInstanceOfSatisfying(
+                                ApiException.class,
+                                error -> assertThat(error.getErrorCode())
+                                        .isEqualTo(ErrorCode.REMINDER_DISPATCH_STARTED));
+                executor.submit(worker::runOnce).get(10, TimeUnit.SECONDS);
+            } finally {
+                finish.countDown();
+            }
+            first.get(10, TimeUnit.SECONDS);
+        }
+        verify(sender).send(anyString(), anyString(), anyString());
+        tx.executeWithoutResult(status -> assertFinished(ReminderDispatchResult.PROCESSED, 1));
+    }
+
+    private void prepareSettlement() {
+        reminderId = tx.execute(status -> {
+            reminders.deleteById(reminderId);
+            reminders.flush();
+            Event event = events.findById(eventId).orElseThrow();
+            event.update("모임", DUE.minusHours(2), "우리 집", null, 5000, null, null, DUE.minusDays(1));
+            return reminders
+                    .saveAndFlush(new Reminder(event, ReminderType.SETTLEMENT, DUE, "정산 안내", "정산 본문"))
+                    .getId();
+        });
     }
 
     private Long respond(Attendance attendance, String email, LocalDateTime createdAt) {

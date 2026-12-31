@@ -34,8 +34,8 @@ public class ReminderDispatcher {
     }
 
     private void send(ReminderDispatchService.ClaimedDelivery attempt) {
-        if (!timePolicy.now().isBefore(attempt.eventAt())) {
-            dispatch.complete(attempt.deliveryId(), attempt.attemptCount(), null, DeliveryFailureCode.EVENT_STARTED);
+        if (!timePolicy.now().isBefore(attempt.deadline())) {
+            dispatch.complete(attempt.deliveryId(), attempt.attemptCount(), null, attempt.closedFailure());
             return;
         }
         String messageId;

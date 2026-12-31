@@ -124,7 +124,11 @@ class KakaoLoginTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"localhost:3000,http://localhost:3000", "www.moimzip.kr,https://www.moimzip.kr"})
+    @CsvSource({
+        "localhost:3000,http://localhost:3000",
+        "www.moimzip.kr,https://www.moimzip.kr",
+        "test.moimzip.kr,https://test.moimzip.kr"
+    })
     void 시작한_프론트_주소를_콜백과_토큰_요청과_성공_이동까지_유지한다(String host, String origin) throws Exception {
         MockHttpSession session = new MockHttpSession();
         String url = startLogin(session, host);
@@ -146,7 +150,11 @@ class KakaoLoginTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"localhost:3000,http://localhost:3000", "www.moimzip.kr,https://www.moimzip.kr"})
+    @CsvSource({
+        "localhost:3000,http://localhost:3000",
+        "www.moimzip.kr,https://www.moimzip.kr",
+        "test.moimzip.kr,https://test.moimzip.kr"
+    })
     void 취소하면_콜백의_헤더가_아닌_로그인_시작_주소의_실패_화면으로_간다(String host, String origin) throws Exception {
         MockHttpSession session = new MockHttpSession();
         String url = startLogin(session, host);
@@ -160,7 +168,11 @@ class KakaoLoginTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"localhost:3000,http://localhost:3000", "www.moimzip.kr,https://www.moimzip.kr"})
+    @CsvSource({
+        "localhost:3000,http://localhost:3000",
+        "www.moimzip.kr,https://www.moimzip.kr",
+        "test.moimzip.kr,https://test.moimzip.kr"
+    })
     void 토큰_교환이_실패해도_로그인_시작_주소로_돌아간다(String host, String origin) throws Exception {
         tokenStatus = 401;
         MockHttpSession session = new MockHttpSession();
@@ -197,6 +209,10 @@ class KakaoLoginTest {
             strings = {
                 "attacker.example",
                 "www.moimzip.kr.attacker.example",
+                "test.moimzip.kr.attacker.example",
+                "test.moimzip.kr@attacker.example",
+                "https://test.moimzip.kr",
+                "test.moimzip.kr:443",
                 "www.moimzip.kr@attacker.example",
                 "https://www.moimzip.kr",
                 "www.moimzip.kr:443",

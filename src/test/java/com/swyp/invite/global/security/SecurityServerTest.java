@@ -46,7 +46,13 @@ class SecurityServerTest {
     private ApplicationContext context;
 
     @ParameterizedTest
-    @CsvSource({"www.moimzip.kr,true", "localhost:3000,false", "attacker.example,true", "localhost:3000.evil,true"})
+    @CsvSource({
+        "www.moimzip.kr,true",
+        "test.moimzip.kr,true",
+        "localhost:3000,false",
+        "attacker.example,true",
+        "localhost:3000.evil,true"
+    })
     void 프론트_주소에_따라_세션과_CSRF_쿠키의_Secure를_설정한다(String host, boolean secure) throws Exception {
         HttpResponse<String> response = get("/api/v1/invitations/session", "X-Forwarded-Host", host);
 
@@ -80,12 +86,12 @@ class SecurityServerTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"www.moimzip.kr,true", "localhost:3000,false"})
+    @CsvSource({"www.moimzip.kr,true", "test.moimzip.kr,true", "localhost:3000,false"})
     void 카카오_로그인_시작도_같은_주소_기준으로_콜백과_쿠키를_만든다(String host, boolean secure) throws Exception {
         HttpResponse<String> response = get("/api/v1/auth/login/kakao", "X-Forwarded-Host", host);
 
         assertThat(response.statusCode()).isEqualTo(302);
-        String origin = secure ? "https://www.moimzip.kr" : "http://localhost:3000";
+        String origin = (secure ? "https://" : "http://") + host;
         assertThat(response.headers().firstValue("location"))
                 .hasValueSatisfying(location -> assertThat(URLDecoder.decode(location, StandardCharsets.UTF_8))
                         .contains("redirect_uri=" + origin + "/api/v1/auth/callback/kakao"));
@@ -96,7 +102,7 @@ class SecurityServerTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"www.moimzip.kr,true", "localhost:3000,false"})
+    @CsvSource({"www.moimzip.kr,true", "test.moimzip.kr,true", "localhost:3000,false"})
     void 로그아웃으로_지우는_세션과_CSRF_쿠키도_같은_Secure_기준을_쓴다(String host, boolean secure) throws Exception {
         HttpResponse<String> first = get("/api/v1/invitations/session", "X-Forwarded-Host", host);
         String token = cookieValue(first, "XSRF-TOKEN");

@@ -15,10 +15,13 @@ import com.swyp.invite.global.error.ErrorCode;
 import com.swyp.invite.global.security.HostCodeVerifier;
 import com.swyp.invite.image.service.S3Endpoint;
 import com.swyp.invite.image.service.UploadedPhotoVerifier;
+import com.swyp.invite.reminder.dto.ReminderSummaryStatus;
 import com.swyp.invite.reminder.dto.ReminderWriteRequest;
 import com.swyp.invite.reminder.entity.Reminder;
 import com.swyp.invite.reminder.entity.ReminderStatus;
+import com.swyp.invite.reminder.entity.ReminderType;
 import com.swyp.invite.reminder.repository.ReminderRepository;
+import com.swyp.invite.reminder.service.SettlementReminderService;
 import com.swyp.invite.user.entity.User;
 import com.swyp.invite.user.repository.UserRepository;
 import java.time.LocalDate;
@@ -39,6 +42,7 @@ public class EventService {
     private final HostCodeVerifier hostCodeVerifier;
     private final UploadedPhotoVerifier uploadedPhotoVerifier;
     private final EventTimePolicy eventTimePolicy;
+    private final SettlementReminderService settlementReminders;
 
     @Transactional
     public EventCreateResponse create(Long userId, EventCreateRequest request) {
@@ -81,6 +85,9 @@ public class EventService {
             reminderRepository.save(
                     new Reminder(event, kst(reminder.reminderAt()), reminder.title(), reminder.message()));
         }
+        if (request.settlementReminder() != null) {
+            settlementReminders.create(event, request.settlementReminder());
+        }
         return new EventCreateResponse(event.getId(), event.getShareCode(), hostCode);
     }
 
@@ -116,11 +123,10 @@ public class EventService {
         }
         String photoUrl = keepsPhoto(event, request.photoKey()) ? event.getPhotoUrl() : photoUrl(request.photoKey());
         if (eventAtChanged) {
-            reminderRepository
-                    .findByEventId(eventId)
+            reminderRepository.findAllByEventId(eventId).stream()
                     .filter(reminder ->
                             reminder.getStatus() == ReminderStatus.PENDING && reminder.getDispatchStartedAt() == null)
-                    .ifPresent(reminderRepository::delete);
+                    .forEach(reminderRepository::delete);
         }
         event.update(
                 request.title(),
@@ -132,7 +138,11 @@ public class EventService {
                 photoUrl,
                 now);
         EventTimePolicy.Status updated = eventTimePolicy.evaluate(event, now);
-        return MyEventDetailResponse.from(event, updated.eventStatus(), updated.expired(), null);
+        ReminderSummaryStatus settlementStatus = reminderRepository
+                .findByEventIdAndType(eventId, ReminderType.SETTLEMENT)
+                .map(reminder -> ReminderSummaryStatus.from(reminder.getStatus()))
+                .orElse(ReminderSummaryStatus.NONE);
+        return MyEventDetailResponse.from(event, updated.eventStatus(), updated.expired(), null, settlementStatus);
     }
 
     private static boolean keepsPhoto(Event event, String photoKey) {
